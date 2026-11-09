@@ -1,0 +1,364 @@
+import { useState, useMemo, useEffect } from 'react';
+import type { Route, SortOption } from './types/route';
+import { initialRoutes } from './data/mockRoutes';
+import { Navbar } from './components/Navbar';
+import { Hero } from './components/Hero';
+import { FilterBar } from './components/FilterBar';
+import { RouteCard } from './components/RouteCard';
+import { RouteDetailModal } from './components/RouteDetailModal';
+import { UploadModal } from './components/UploadModal';
+import { SupportModal } from './components/SupportModal';
+import { AdminModal } from './components/AdminModal';
+import { Pagination } from './components/Pagination';
+import { Footer } from './components/Footer';
+
+const STORAGE_ROUTES_KEY = 'tracks_routes_v3';
+const STORAGE_LIKES_KEY = 'tracks_likes_v3';
+const STORAGE_DOWNLOADS_KEY = 'tracks_downloads_v3';
+const STORAGE_QRIS_ENABLED_KEY = 'tracks_qris_enabled_v3';
+const STORAGE_ADMIN_KEY = 'tracks_admin_authenticated';
+
+export function App() {
+  const [routes, setRoutes] = useState<Route[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_ROUTES_KEY);
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return initialRoutes;
+  });
+
+  const [likedRouteIds, setLikedRouteIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_LIKES_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+    return [];
+  });
+
+  // Track downloaded route IDs on this device to prevent duplicate count spam
+  const [downloadedRouteIds, setDownloadedRouteIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_DOWNLOADS_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error(e);
+    }
+    return [];
+  });
+
+  // Admin authentication state
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_ADMIN_KEY) === 'true';
+    } catch (e) {
+      return false;
+    }
+  });
+
+  // Toggle QRIS / Support button visibility (controlled by Admin)
+  const [isSupportEnabled, setIsSupportEnabled] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_QRIS_ENABLED_KEY);
+      return saved !== null ? saved === 'true' : true;
+    } catch (e) {
+      return true;
+    }
+  });
+
+  const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
+  const [selectedProvince, setSelectedProvince] = useState<string>('ALL');
+  const [selectedSort, setSelectedSort] = useState<SortOption>('POPULAR');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState<number>(1);
+
+  const [activeModalRoute, setActiveModalRoute] = useState<Route | null>(null);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [isSupportOpen, setIsSupportOpen] = useState(false);
+
+  // Responsive Items Per Page: 6 on mobile (<640px, 2x3 grid), 9 on desktop (>=640px, 3x3 grid)
+  const [isMobile, setIsMobile] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth < 640;
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 640);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const itemsPerPage = isMobile ? 6 : 9;
+
+  // Reset to page 1 whenever any filter, search, or mobile mode changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedProvince, searchQuery, selectedSort, isMobile]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_ROUTES_KEY, JSON.stringify(routes));
+    } catch (e) {
+      console.error(e);
+    }
+  }, [routes]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_LIKES_KEY, JSON.stringify(likedRouteIds));
+    } catch (e) {
+      console.error(e);
+    }
+  }, [likedRouteIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_DOWNLOADS_KEY, JSON.stringify(downloadedRouteIds));
+    } catch (e) {
+      console.error(e);
+    }
+  }, [downloadedRouteIds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_ADMIN_KEY, isAdmin ? 'true' : 'false');
+    } catch (e) {
+      console.error(e);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_QRIS_ENABLED_KEY, isSupportEnabled ? 'true' : 'false');
+    } catch (e) {
+      console.error(e);
+    }
+  }, [isSupportEnabled]);
+
+  const filteredRoutes = useMemo(() => {
+    let result = [...routes];
+
+    if (selectedProvince !== 'ALL') {
+      result = result.filter(
+        (r) => r.province && r.province.toUpperCase() === selectedProvince.toUpperCase()
+      );
+    }
+
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      result = result.filter(
+        (r) =>
+          r.title.toLowerCase().includes(q) ||
+          (r.province && r.province.toLowerCase().includes(q)) ||
+          r.city.toLowerCase().includes(q) ||
+          r.author.toLowerCase().includes(q) ||
+          (r.authorHandle && r.authorHandle.toLowerCase().includes(q)) ||
+          (r.shapeTag && r.shapeTag.toLowerCase().includes(q)) ||
+          r.description.toLowerCase().includes(q)
+      );
+    }
+
+    result.sort((a, b) => {
+      if (selectedSort === 'POPULAR') {
+        return b.downloads - a.downloads;
+      }
+      if (selectedSort === 'NEWEST') {
+        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+      if (selectedSort === 'DISTANCE') {
+        return a.distanceKm - b.distanceKm;
+      }
+      return 0;
+    });
+
+    return result;
+  }, [routes, selectedProvince, selectedSort, searchQuery]);
+
+  // Pagination calculation
+  const totalPages = Math.ceil(filteredRoutes.length / itemsPerPage) || 1;
+
+  const paginatedRoutes = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredRoutes.slice(start, start + itemsPerPage);
+  }, [filteredRoutes, currentPage, itemsPerPage]);
+
+  const handleLike = (e: React.MouseEvent, routeId: string) => {
+    e.stopPropagation();
+    const isCurrentlyLiked = likedRouteIds.includes(routeId);
+
+    if (isCurrentlyLiked) {
+      setLikedRouteIds((prev) => prev.filter((id) => id !== routeId));
+      setRoutes((prev) =>
+        prev.map((r) => (r.id === routeId ? { ...r, likes: Math.max(0, r.likes - 1) } : r))
+      );
+      setActiveModalRoute((curr) =>
+        curr && curr.id === routeId ? { ...curr, likes: Math.max(0, curr.likes - 1) } : curr
+      );
+    } else {
+      setLikedRouteIds((prev) => [...prev, routeId]);
+      setRoutes((prev) =>
+        prev.map((r) => (r.id === routeId ? { ...r, likes: r.likes + 1 } : r))
+      );
+      setActiveModalRoute((curr) =>
+        curr && curr.id === routeId ? { ...curr, likes: curr.likes + 1 } : curr
+      );
+    }
+  };
+
+  const handleDownload = (routeId: string) => {
+    // Only increment download counter once per device to prevent artificial spam/manipulation
+    if (!downloadedRouteIds.includes(routeId)) {
+      setDownloadedRouteIds((prev) => [...prev, routeId]);
+      setRoutes((prev) =>
+        prev.map((r) => (r.id === routeId ? { ...r, downloads: r.downloads + 1 } : r))
+      );
+      setActiveModalRoute((curr) =>
+        curr && curr.id === routeId ? { ...curr, downloads: curr.downloads + 1 } : curr
+      );
+    }
+  };
+
+  const handleUploadSuccess = (newRoute: Route) => {
+    setRoutes((prev) => [newRoute, ...prev]);
+    setCurrentPage(1);
+    setActiveModalRoute(newRoute);
+  };
+
+  const handleDeleteRoute = (e: React.MouseEvent, routeId: string) => {
+    e.stopPropagation();
+    const targetRoute = routes.find((r) => r.id === routeId);
+    if (!targetRoute) return;
+
+    if (window.confirm(`[ADMIN] Are you sure you want to delete "${targetRoute.title}"?`)) {
+      setRoutes((prev) => prev.filter((r) => r.id !== routeId));
+      if (activeModalRoute?.id === routeId) {
+        setActiveModalRoute(null);
+      }
+    }
+  };
+
+  const handleModalDeleteRoute = (routeId: string) => {
+    setRoutes((prev) => prev.filter((r) => r.id !== routeId));
+    setActiveModalRoute(null);
+  };
+
+  return (
+    <div className="min-h-screen bg-[#050505] text-[#f4f4f5] flex flex-col selection:bg-white selection:text-black">
+      <Navbar
+        onOpenUpload={() => setIsUploadOpen(true)}
+        onOpenSupport={() => setIsSupportOpen(true)}
+        isSupportEnabled={isSupportEnabled}
+        isAdmin={isAdmin}
+        onLogoutAdmin={() => setIsAdmin(false)}
+        onOpenAdmin={() => setIsAdminModalOpen(true)}
+      />
+
+      <Hero />
+
+      <FilterBar
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        selectedProvince={selectedProvince}
+        onProvinceChange={setSelectedProvince}
+        selectedSort={selectedSort}
+        onSortChange={setSelectedSort}
+        resultCount={filteredRoutes.length}
+      />
+
+      {/* Main Routes Section with anchor for smooth scrolling */}
+      <main id="routes-grid-anchor" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-grow w-full">
+        {paginatedRoutes.length > 0 ? (
+          <>
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
+              {paginatedRoutes.map((route) => (
+                <RouteCard
+                  key={route.id}
+                  route={route}
+                  onSelect={(r) => setActiveModalRoute(r)}
+                  onLike={handleLike}
+                  isLiked={likedRouteIds.includes(route.id)}
+                  isAdmin={isAdmin}
+                  onDelete={handleDeleteRoute}
+                />
+              ))}
+            </div>
+
+            {/* Pagination Component */}
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+              totalItems={filteredRoutes.length}
+              itemsPerPage={itemsPerPage}
+            />
+          </>
+        ) : (
+          <div className="py-20 text-center flex flex-col items-center justify-center border border-dashed border-[#222227] bg-[#0a0a0d] p-8">
+            <span className="text-xs font-mono uppercase tracking-widest text-zinc-500 mb-2">
+              NO MATCHING TRACKS FOUND
+            </span>
+            <p className="text-sm text-zinc-400 max-w-sm">
+              We couldn't find any tracks in this region. Be the first athlete to upload
+              a route!
+            </p>
+            <button
+              onClick={() => setIsUploadOpen(true)}
+              className="mt-5 px-5 py-2.5 bg-white text-black font-mono font-bold text-xs uppercase tracking-wider hover:bg-zinc-200 transition-colors"
+            >
+              + Upload This Route
+            </button>
+          </div>
+        )}
+      </main>
+
+      <Footer
+        isAdmin={isAdmin}
+        onOpenAdmin={() => setIsAdminModalOpen(true)}
+        onLogoutAdmin={() => setIsAdmin(false)}
+      />
+
+      <RouteDetailModal
+        route={activeModalRoute}
+        onClose={() => setActiveModalRoute(null)}
+        onDownload={handleDownload}
+        onLike={handleLike}
+        isLiked={activeModalRoute ? likedRouteIds.includes(activeModalRoute.id) : false}
+        isAdmin={isAdmin}
+        onDelete={handleModalDeleteRoute}
+      />
+
+      <UploadModal
+        isOpen={isUploadOpen}
+        onClose={() => setIsUploadOpen(false)}
+        onUploadSuccess={handleUploadSuccess}
+      />
+
+      <SupportModal
+        isOpen={isSupportOpen}
+        onClose={() => setIsSupportOpen(false)}
+      />
+
+      <AdminModal
+        isOpen={isAdminModalOpen}
+        onClose={() => setIsAdminModalOpen(false)}
+        isAdmin={isAdmin}
+        onLoginSuccess={() => setIsAdmin(true)}
+        onLogoutAdmin={() => setIsAdmin(false)}
+        isSupportEnabled={isSupportEnabled}
+        onToggleSupport={(val) => setIsSupportEnabled(val)}
+        totalRoutes={routes.length}
+      />
+    </div>
+  );
+}
+
+export default App;
