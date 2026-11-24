@@ -1,6 +1,15 @@
 import { useState, useMemo, useEffect } from 'react';
 import type { Route, SortOption } from './types/route';
 import { initialRoutes } from './data/mockRoutes';
+import {
+  getRoutesFromSupabase,
+  saveRouteToSupabase,
+  incrementDownloadInSupabase,
+  updateLikeInSupabase,
+  deleteRouteInSupabase,
+  getQrisSettingFromSupabase,
+  setQrisSettingInSupabase,
+} from './utils/supabaseClient';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { FilterBar } from './components/FilterBar';
@@ -30,6 +39,35 @@ export function App() {
     }
     return initialRoutes;
   });
+
+  // Stale-While-Revalidate: fetch latest real-time data from Supabase Cloud
+  useEffect(() => {
+    let isMounted = true;
+
+    async function syncWithSupabase() {
+      try {
+        const [cloudRoutes, cloudQris] = await Promise.all([
+          getRoutesFromSupabase(),
+          getQrisSettingFromSupabase(),
+        ]);
+
+        if (isMounted) {
+          if (cloudRoutes && cloudRoutes.length > 0) {
+            setRoutes(cloudRoutes);
+          }
+          setIsSupportEnabled(cloudQris);
+        }
+      } catch (err) {
+        console.warn('[Supabase Sync] Using local cache:', err);
+      }
+    }
+
+    syncWithSupabase();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const [likedRouteIds, setLikedRouteIds] = useState<string[]>(() => {
     try {
@@ -194,40 +232,59 @@ export function App() {
   const handleLike = (e: React.MouseEvent, routeId: string) => {
     e.stopPropagation();
     const isCurrentlyLiked = likedRouteIds.includes(routeId);
+    const targetRoute = routes.find((r) => r.id === routeId);
+    if (!targetRoute) return;
 
+    const newLikes = isCurrentlyLiked
+      ? Math.max(0, targetRoute.likes - 1)
+      : targetRoute.likes + 1;
+
+    // Optimistic UI update
     if (isCurrentlyLiked) {
       setLikedRouteIds((prev) => prev.filter((id) => id !== routeId));
       setRoutes((prev) =>
-        prev.map((r) => (r.id === routeId ? { ...r, likes: Math.max(0, r.likes - 1) } : r))
+        prev.map((r) => (r.id === routeId ? { ...r, likes: newLikes } : r))
       );
       setActiveModalRoute((curr) =>
-        curr && curr.id === routeId ? { ...curr, likes: Math.max(0, curr.likes - 1) } : curr
+        curr && curr.id === routeId ? { ...curr, likes: newLikes } : curr
       );
     } else {
       setLikedRouteIds((prev) => [...prev, routeId]);
       setRoutes((prev) =>
-        prev.map((r) => (r.id === routeId ? { ...r, likes: r.likes + 1 } : r))
+        prev.map((r) => (r.id === routeId ? { ...r, likes: newLikes } : r))
       );
       setActiveModalRoute((curr) =>
-        curr && curr.id === routeId ? { ...curr, likes: curr.likes + 1 } : curr
+        curr && curr.id === routeId ? { ...curr, likes: newLikes } : curr
       );
     }
+
+    // Sync to Supabase in background
+    updateLikeInSupabase(routeId, newLikes);
   };
 
   const handleDownload = (routeId: string) => {
     // Only increment download counter once per device to prevent artificial spam/manipulation
     if (!downloadedRouteIds.includes(routeId)) {
       setDownloadedRouteIds((prev) => [...prev, routeId]);
+      const targetRoute = routes.find((r) => r.id === routeId);
+      const currentDownloads = targetRoute?.downloads || 0;
+
       setRoutes((prev) =>
-        prev.map((r) => (r.id === routeId ? { ...r, downloads: r.downloads + 1 } : r))
+        prev.map((r) => (r.id === routeId ? { ...r, downloads: currentDownloads + 1 } : r))
       );
       setActiveModalRoute((curr) =>
-        curr && curr.id === routeId ? { ...curr, downloads: curr.downloads + 1 } : curr
+        curr && curr.id === routeId ? { ...curr, downloads: currentDownloads + 1 } : curr
       );
+
+      // Sync to Supabase in background
+      incrementDownloadInSupabase(routeId, currentDownloads);
     }
   };
 
   const handleUploadSuccess = (newRoute: Route) => {
+    // Save to Supabase Cloud
+    saveRouteToSupabase(newRoute);
+
     setRoutes((prev) => [newRoute, ...prev]);
     setCurrentPage(1);
     setActiveModalRoute(newRoute);
@@ -239,6 +296,7 @@ export function App() {
     if (!targetRoute) return;
 
     if (window.confirm(`[ADMIN] Are you sure you want to delete "${targetRoute.title}"?`)) {
+      deleteRouteInSupabase(routeId);
       setRoutes((prev) => prev.filter((r) => r.id !== routeId));
       if (activeModalRoute?.id === routeId) {
         setActiveModalRoute(null);
@@ -247,8 +305,14 @@ export function App() {
   };
 
   const handleModalDeleteRoute = (routeId: string) => {
+    deleteRouteInSupabase(routeId);
     setRoutes((prev) => prev.filter((r) => r.id !== routeId));
     setActiveModalRoute(null);
+  };
+
+  const handleToggleSupport = (val: boolean) => {
+    setIsSupportEnabled(val);
+    setQrisSettingInSupabase(val);
   };
 
   return (
@@ -354,7 +418,7 @@ export function App() {
         onLoginSuccess={() => setIsAdmin(true)}
         onLogoutAdmin={() => setIsAdmin(false)}
         isSupportEnabled={isSupportEnabled}
-        onToggleSupport={(val) => setIsSupportEnabled(val)}
+        onToggleSupport={handleToggleSupport}
         totalRoutes={routes.length}
       />
     </div>
