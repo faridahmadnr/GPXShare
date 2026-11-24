@@ -1,5 +1,10 @@
 import React from "react";
-import { Coffee, X, QrCode, Heart, Sparkles } from "lucide-react";
+import { Coffee, X, Heart, Sparkles } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+
+// Official Decoded QRIS Payload for Jovan (Farid Ahmad Nur Rahman)
+const OFFICIAL_QRIS_PAYLOAD =
+  "00020101021126610014COM.GO-JEK.WWW01189360091439122025470210G9122025470303UMI51440014ID.CO.QRIS.WWW0215ID10266195691340303UMI5204899953033605802ID5922FARID AHMAD NUR RAHMAN6006SLEMAN61055558162070703A01630405DA";
 
 interface SupportModalProps {
   isOpen: boolean;
@@ -20,7 +25,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
           <div className="flex items-center gap-2">
             <Coffee className="w-4 h-4 text-white" />
             <span className="text-[11px] font-mono uppercase tracking-widest text-zinc-300 font-bold">
-              DUKUNG // TRAKTIR KOPI
+              SUPPORT US!
             </span>
           </div>
 
@@ -45,34 +50,27 @@ export const SupportModal: React.FC<SupportModalProps> = ({
               TRAKTIR KOPI / ISOTONIK
             </h3>
             <p className="text-xs text-zinc-400 font-sans leading-relaxed max-w-xs">
-              Web ini 100% gratis untuk seluruh komunitas pelari. Traktiran kopi dari kamu sangat berarti untuk biaya server & kurasi rute baru!
+              Web ini 100% gratis untuk seluruh komunitas / pelari. Traktiran
+              kopi dari kamu sangat berarti untuk kami.
             </p>
           </div>
 
-          {/* Clean Athletic QR Frame */}
-          <div className="relative group p-2 bg-white rounded-lg shadow-[0_0_35px_rgba(255,255,255,0.08)] border border-zinc-200 max-w-[240px] sm:max-w-[250px] w-full">
-            <div className="relative aspect-square w-full bg-white flex items-center justify-center overflow-hidden rounded">
-              <img
-                src="/qris.jpg"
-                alt="QRIS Donasi Jovan"
-                className="w-full h-full object-contain"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                  const fallback = e.currentTarget.parentElement?.querySelector(".qris-fallback");
-                  if (fallback) (fallback as HTMLElement).style.display = "flex";
-                }}
-              />
-              <div className="qris-fallback hidden flex-col items-center justify-center gap-2 text-zinc-800 p-4 text-center">
-                <QrCode className="w-12 h-12 text-zinc-800 stroke-[1.5]" />
-                <span className="text-[10px] font-mono font-bold uppercase">
-                  FOTO QRIS BELUM DITEMUKAN
-                </span>
-              </div>
-            </div>
+          {/* Pure Vector Generated QRIS Frame (No PNG/JPG, 100% Crisp Vector SVG) */}
+          <div className="p-3 bg-white rounded-xl shadow-[0_0_35px_rgba(255,255,255,0.09)] border border-zinc-200 flex flex-col items-center">
+            <QRCodeSVG
+              value={OFFICIAL_QRIS_PAYLOAD}
+              size={210}
+              level="M"
+              marginSize={1}
+              className="w-48 h-48 sm:w-52 sm:h-52"
+            />
           </div>
 
           {/* Scan Info Badge */}
-          <div className="flex flex-col items-center gap-1 text-[11px] font-mono">
+          <div className="flex flex-col items-center gap-1.5 text-[11px] font-mono">
+            <span className="text-white text-xs font-bold uppercase tracking-wider">
+              FARID AHMAD NUR RAHMAN
+            </span>
             <span className="px-2.5 py-0.5 bg-zinc-900 border border-zinc-800 text-zinc-300 text-[10px] uppercase tracking-wider font-bold">
               SCAN VIA ALL M-BANKING & E-WALLET
             </span>
@@ -84,7 +82,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
           {/* Footer note */}
           <div className="pt-2 border-t border-[#1a1a20] w-full flex items-center justify-center gap-1.5 text-zinc-400 text-[11px] font-mono">
             <Heart className="w-3.5 h-3.5 fill-white text-white" />
-            <span>Terima kasih banyak atas apresiasinya!</span>
+            <span>Terima kasih banyak atas supportnya!</span>
           </div>
         </div>
       </div>
