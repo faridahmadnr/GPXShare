@@ -6,6 +6,7 @@ import {
   saveRouteToSupabase,
   incrementDownloadInSupabase,
   updateLikeInSupabase,
+  updateRouteInSupabase,
   deleteRouteInSupabase,
   getQrisSettingFromSupabase,
   setQrisSettingInSupabase,
@@ -16,6 +17,7 @@ import { FilterBar } from './components/FilterBar';
 import { RouteCard } from './components/RouteCard';
 import { RouteDetailModal } from './components/RouteDetailModal';
 import { UploadModal } from './components/UploadModal';
+import { EditRouteModal } from './components/EditRouteModal';
 import { SupportModal } from './components/SupportModal';
 import { AdminModal } from './components/AdminModal';
 import { Pagination } from './components/Pagination';
@@ -116,6 +118,7 @@ export function App() {
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   const [activeModalRoute, setActiveModalRoute] = useState<Route | null>(null);
+  const [editingRoute, setEditingRoute] = useState<Route | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
 
@@ -310,6 +313,17 @@ export function App() {
     setActiveModalRoute(null);
   };
 
+  const handleSaveEditRoute = (updatedRoute: Route) => {
+    setRoutes((prev) =>
+      prev.map((r) => (r.id === updatedRoute.id ? updatedRoute : r))
+    );
+    if (activeModalRoute?.id === updatedRoute.id) {
+      setActiveModalRoute(updatedRoute);
+    }
+    updateRouteInSupabase(updatedRoute);
+    setEditingRoute(null);
+  };
+
   const handleToggleSupport = (val: boolean) => {
     setIsSupportEnabled(val);
     setQrisSettingInSupabase(val);
@@ -398,6 +412,14 @@ export function App() {
         isLiked={activeModalRoute ? likedRouteIds.includes(activeModalRoute.id) : false}
         isAdmin={isAdmin}
         onDelete={handleModalDeleteRoute}
+        onEdit={(r) => setEditingRoute(r)}
+      />
+
+      <EditRouteModal
+        route={editingRoute}
+        isOpen={Boolean(editingRoute)}
+        onClose={() => setEditingRoute(null)}
+        onSave={handleSaveEditRoute}
       />
 
       <UploadModal

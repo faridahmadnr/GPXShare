@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   Trash2,
   Check,
+  Pencil,
 } from 'lucide-react';
 import L from 'leaflet';
 import confetti from 'canvas-confetti';
@@ -24,6 +25,7 @@ interface RouteDetailModalProps {
   isLiked?: boolean;
   isAdmin?: boolean;
   onDelete?: (routeId: string) => void;
+  onEdit?: (route: Route) => void;
 }
 
 export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({
@@ -34,6 +36,7 @@ export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({
   isLiked = false,
   isAdmin = false,
   onDelete,
+  onEdit,
 }) => {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
@@ -272,6 +275,18 @@ export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({
                     <Share2 className="w-4 h-4" />
                   )}
                 </button>
+
+                {/* Admin Edit button */}
+                {isAdmin && onEdit && (
+                  <button
+                    onClick={() => onEdit(route)}
+                    className="px-3.5 py-2.5 border border-zinc-700 bg-[#121216] text-zinc-200 hover:bg-zinc-800 hover:text-white transition-colors flex items-center gap-1.5 text-xs font-mono tracking-wider uppercase font-bold"
+                    title="Edit Route Details (Admin Only)"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-zinc-400" />
+                    <span>EDIT</span>
+                  </button>
+                )}
 
                 {/* Admin Delete button */}
                 {isAdmin && onDelete && (

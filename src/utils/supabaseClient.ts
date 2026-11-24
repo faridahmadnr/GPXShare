@@ -175,6 +175,30 @@ export async function updateLikeInSupabase(routeId: string, newLikes: number): P
 }
 
 /**
+ * Update full route details in Supabase (Admin edit action)
+ */
+export async function updateRouteInSupabase(route: Route): Promise<boolean> {
+  if (!supabase) return false;
+
+  try {
+    const row = routeToDbRow(route);
+    const { error } = await supabase
+      .from('routes')
+      .update(row)
+      .eq('id', route.id);
+
+    if (error) {
+      console.error('[Supabase] Failed to update route:', error.message);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error('[Supabase] Error updating route:', err);
+    return false;
+  }
+}
+
+/**
  * Delete route in Supabase (Admin action)
  */
 export async function deleteRouteInSupabase(routeId: string): Promise<boolean> {
