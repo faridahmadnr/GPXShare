@@ -1,32 +1,31 @@
-# React + TypeScript + Vite
+# GPXShare
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Platform web untuk berbagi dan menjelajahi rute lari unik berbasis file **GPX**.
 
-Currently, two official plugins are available:
+## Latar Belakang & Tujuan
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Project ini berawal dari hobi lari dan kesenangan membuat rute-rute lari yang unik. **GPXShare** dibuat agar para pelari bisa saling berbagi file GPX, melihat preview rute di peta interaktif, dan mencoba rute unik milik satu sama lain.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS
+- **Maps & GPX Parsing:** Leaflet, `@tmcw/togeojson`
+- **Backend / Database:** Supabase
+- **Utilities:** `qrcode.react`, `lucide-react`
 
-## Expanding the Oxlint configuration
+## Cara Menjalankan Secara Lokal
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+1. Clone repository ini:
+   ```bash
+   git clone https://github.com/faridahmadnr/GPXShare.git
+   cd GPXShare
+   ```
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Salin `.env.example` menjadi `.env` dan isi konfigurasi Supabase kamu.
+4. Jalankan development server:
+   ```bash
+   npm run dev
+   ```
