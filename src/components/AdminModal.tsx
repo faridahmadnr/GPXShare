@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Lock, X, AlertCircle, ShieldCheck, Coffee, Check, Power, Database } from 'lucide-react';
+import { signInAdminWithSupabase } from '../utils/supabaseClient';
 
 interface AdminModalProps {
   isOpen: boolean;
@@ -22,19 +23,30 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   onToggleSupport,
   totalRoutes,
 }) => {
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password === 'jovan538') {
-      setError(false);
+    if (!email.trim() || !password) return;
+
+    setIsLoading(true);
+    setErrorMsg(null);
+
+    const result = await signInAdminWithSupabase(email.trim(), password);
+    setIsLoading(false);
+
+    if (result.success) {
+      setEmail('');
       setPassword('');
+      setErrorMsg(null);
       onLoginSuccess();
     } else {
-      setError(true);
+      setErrorMsg(result.error || 'Authentication failed.');
     }
   };
 
@@ -162,39 +174,55 @@ export const AdminModal: React.FC<AdminModalProps> = ({
                   SUPER ADMIN ACCESS
                 </h3>
                 <p className="text-xs font-mono text-zinc-500 mt-1">
-                  Enter master key to manage routes & site settings
+                  Sign in with Supabase Admin credentials
                 </p>
               </div>
             </div>
 
-            <form onSubmit={handleLoginSubmit} className="flex flex-col gap-4">
+            <form onSubmit={handleLoginSubmit} className="flex flex-col gap-3">
               <div>
                 <input
-                  type="password"
-                  placeholder="Enter master password..."
-                  value={password}
+                  type="email"
+                  required
+                  placeholder="Admin email..."
+                  value={email}
                   onChange={(e) => {
-                    setPassword(e.target.value);
-                    setError(false);
+                    setEmail(e.target.value);
+                    setErrorMsg(null);
                   }}
                   autoFocus
-                  className="w-full bg-[#121216] border border-[#27272a] text-white text-xs font-mono px-3 py-2.5 focus:outline-none focus:border-white text-center tracking-widest"
+                  className="w-full bg-[#121216] border border-[#27272a] text-white text-xs font-mono px-3 py-2.5 focus:outline-none focus:border-white"
                 />
               </div>
 
-              {error && (
-                <div className="flex items-center justify-center gap-1.5 text-red-400 text-xs font-mono">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  <span>Password incorrect.</span>
+              <div>
+                <input
+                  type="password"
+                  required
+                  placeholder="Enter password..."
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    setErrorMsg(null);
+                  }}
+                  className="w-full bg-[#121216] border border-[#27272a] text-white text-xs font-mono px-3 py-2.5 focus:outline-none focus:border-white"
+                />
+              </div>
+
+              {errorMsg && (
+                <div className="flex items-center justify-center gap-1.5 text-red-400 text-xs font-mono text-center">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{errorMsg}</span>
                 </div>
               )}
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-white text-black font-mono font-bold text-xs uppercase tracking-wider hover:bg-zinc-200 transition-colors flex items-center justify-center gap-2"
+                disabled={isLoading}
+                className="w-full py-2.5 bg-white text-black font-mono font-bold text-xs uppercase tracking-wider hover:bg-zinc-200 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>AUTHENTICATE</span>
+                <span>{isLoading ? 'AUTHENTICATING...' : 'AUTHENTICATE'}</span>
               </button>
             </form>
           </>

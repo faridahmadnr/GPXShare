@@ -252,3 +252,53 @@ export async function setQrisSettingInSupabase(enabled: boolean): Promise<void> 
     console.error('[Supabase] Failed to update QRIS setting:', err);
   }
 }
+
+/**
+ * Sign in as admin via Supabase Auth (Email & Password)
+ */
+export async function signInAdminWithSupabase(
+  email: string,
+  password: string
+): Promise<{ success: boolean; error?: string }> {
+  if (!supabase) {
+    return {
+      success: false,
+      error: 'Supabase is not configured. Check your environment variables.',
+    };
+  }
+
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error || !data.session) {
+      return {
+        success: false,
+        error: error?.message || 'Authentication failed.',
+      };
+    }
+
+    return { success: true };
+  } catch (err) {
+    console.error('[Supabase] Admin sign-in error:', err);
+    return {
+      success: false,
+      error: 'Unexpected error while authenticating.',
+    };
+  }
+}
+
+/**
+ * Sign out current admin session from Supabase Auth
+ */
+export async function signOutAdminFromSupabase(): Promise<void> {
+  if (!supabase) return;
+
+  try {
+    await supabase.auth.signOut();
+  } catch (err) {
+    console.error('[Supabase] Failed to sign out admin:', err);
+  }
+}

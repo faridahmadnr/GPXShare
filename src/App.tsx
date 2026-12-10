@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import type { Route, SortOption } from './types/route';
 import { initialRoutes } from './data/mockRoutes';
 import {
+  supabase,
   getRoutesFromSupabase,
   saveRouteToSupabase,
   incrementDownloadInSupabase,
@@ -10,6 +11,7 @@ import {
   deleteRouteInSupabase,
   getQrisSettingFromSupabase,
   setQrisSettingInSupabase,
+  signOutAdminFromSupabase,
 } from './utils/supabaseClient';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
@@ -27,7 +29,6 @@ const STORAGE_ROUTES_KEY = 'tracks_routes_v3';
 const STORAGE_LIKES_KEY = 'tracks_likes_v3';
 const STORAGE_DOWNLOADS_KEY = 'tracks_downloads_v3';
 const STORAGE_QRIS_ENABLED_KEY = 'tracks_qris_enabled_v3';
-const STORAGE_ADMIN_KEY = 'tracks_admin_authenticated';
 
 export function App() {
   const [routes, setRoutes] = useState<Route[]>(() => {
@@ -92,14 +93,31 @@ export function App() {
     return [];
   });
 
-  // Admin authentication state
-  const [isAdmin, setIsAdmin] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(STORAGE_ADMIN_KEY) === 'true';
-    } catch (e) {
-      return false;
-    }
-  });
+  // Admin authentication state (managed by Supabase Auth session)
+  const [isAdmin, setIsAdmin] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!supabase) return;
+
+    let isMounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (isMounted) {
+        setIsAdmin(Boolean(data.session));
+      }
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAdmin(Boolean(session));
+    });
+
+    return () => {
+      isMounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   // Toggle QRIS / Support button visibility (controlled by Admin)
   const [isSupportEnabled, setIsSupportEnabled] = useState<boolean>(() => {
@@ -168,14 +186,6 @@ export function App() {
       console.error(e);
     }
   }, [downloadedRouteIds]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_ADMIN_KEY, isAdmin ? 'true' : 'false');
-    } catch (e) {
-      console.error(e);
-    }
-  }, [isAdmin]);
 
   useEffect(() => {
     try {
@@ -329,6 +339,11 @@ export function App() {
     setQrisSettingInSupabase(val);
   };
 
+  const handleLogoutAdmin = () => {
+    void signOutAdminFromSupabase();
+    setIsAdmin(false);
+  };
+
   return (
     <div className="min-h-screen bg-[#050505] text-[#f4f4f5] flex flex-col selection:bg-white selection:text-black">
       <Navbar
@@ -336,7 +351,7 @@ export function App() {
         onOpenSupport={() => setIsSupportOpen(true)}
         isSupportEnabled={isSupportEnabled}
         isAdmin={isAdmin}
-        onLogoutAdmin={() => setIsAdmin(false)}
+        onLogoutAdmin={handleLogoutAdmin}
         onOpenAdmin={() => setIsAdminModalOpen(true)}
       />
 
@@ -401,7 +416,7 @@ export function App() {
       <Footer
         isAdmin={isAdmin}
         onOpenAdmin={() => setIsAdminModalOpen(true)}
-        onLogoutAdmin={() => setIsAdmin(false)}
+        onLogoutAdmin={handleLogoutAdmin}
       />
 
       <RouteDetailModal
@@ -438,7 +453,7 @@ export function App() {
         onClose={() => setIsAdminModalOpen(false)}
         isAdmin={isAdmin}
         onLoginSuccess={() => setIsAdmin(true)}
-        onLogoutAdmin={() => setIsAdmin(false)}
+        onLogoutAdmin={handleLogoutAdmin}
         isSupportEnabled={isSupportEnabled}
         onToggleSupport={handleToggleSupport}
         totalRoutes={routes.length}
