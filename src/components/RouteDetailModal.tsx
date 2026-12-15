@@ -261,7 +261,7 @@ export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({
                 <span>{t.downloadButton(route.downloads)}</span>
               </button>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {/* Monochrome Like button */}
                 <button
                   onClick={(e) => onLike(e, route.id)}

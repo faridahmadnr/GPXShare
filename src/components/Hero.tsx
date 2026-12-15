@@ -7,7 +7,7 @@ interface HeroProps {
 
 export const Hero: React.FC<HeroProps> = ({ t }) => {
   return (
-    <section className="relative pt-12 pb-10 border-b border-[var(--border-primary)] overflow-hidden">
+    <section className="relative pt-8 pb-8 sm:pt-12 sm:pb-10 border-b border-[var(--border-primary)] overflow-hidden">
       {/* Background athletic geometry */}
       <div className="absolute right-0 top-0 w-96 h-96 bg-zinc-500/10 rounded-full blur-3xl pointer-events-none" />
 

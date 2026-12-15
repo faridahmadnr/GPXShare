@@ -48,7 +48,7 @@ export const FilterBar: React.FC<FilterBarProps> = ({
             <select
               value={selectedProvince}
               onChange={(e) => onProvinceChange(e.target.value)}
-              className="bg-transparent text-[var(--text-primary)] text-xs font-mono uppercase focus:outline-none cursor-pointer pr-1"
+              className="w-full bg-transparent text-[var(--text-primary)] text-xs font-mono uppercase focus:outline-none cursor-pointer pr-1"
             >
               <option value="ALL" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
                 {t.allLocations}
@@ -63,15 +63,15 @@ export const FilterBar: React.FC<FilterBarProps> = ({
         </div>
 
         {/* Right Side: Sorting + Results Counter */}
-        <div className="flex items-center justify-between md:justify-end gap-3 flex-shrink-0">
+        <div className="flex items-center justify-between md:justify-end gap-2.5 sm:gap-3 flex-shrink-0 min-w-0">
           {/* Sort Selector */}
-          <div className="flex items-center gap-2 bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] px-3 py-2 focus-within:border-[var(--text-primary)] transition-colors">
+          <div className="flex items-center gap-1.5 sm:gap-2 bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] px-2.5 sm:px-3 py-2 focus-within:border-[var(--text-primary)] transition-colors min-w-0 flex-1 md:flex-initial">
             <ArrowUpDown className="w-3.5 h-3.5 text-[var(--text-muted)] flex-shrink-0" />
-            <span className="text-[11px] text-[var(--text-muted)] uppercase font-mono">{t.sortLabel}</span>
+            <span className="text-[11px] text-[var(--text-muted)] uppercase font-mono flex-shrink-0">{t.sortLabel}</span>
             <select
               value={selectedSort}
               onChange={(e) => onSortChange(e.target.value as SortOption)}
-              className="bg-transparent text-[var(--text-primary)] text-xs font-mono uppercase focus:outline-none cursor-pointer"
+              className="w-full min-w-0 bg-transparent text-[var(--text-primary)] text-xs font-mono uppercase focus:outline-none cursor-pointer"
             >
               <option value="POPULAR" className="bg-[var(--bg-surface)] text-[var(--text-primary)]">
                 {t.sortPopular}

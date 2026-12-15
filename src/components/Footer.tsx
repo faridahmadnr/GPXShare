@@ -54,7 +54,7 @@ export const Footer: React.FC<FooterProps> = ({
 
           <div className="flex flex-wrap items-center gap-3">
             <a
-              href="https://www.instagram.com/faadnrr"
+              href="https://www.instagram.com/faridahmadnrr"
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 px-3 py-1.5 bg-[var(--bg-surface)] border border-[var(--border-strong)] hover:border-[var(--border-hover)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-all text-xs group"
@@ -63,7 +63,7 @@ export const Footer: React.FC<FooterProps> = ({
                 platform="instagram"
                 className="w-3.5 h-3.5 text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors"
               />
-              <span>@faadnrr</span>
+              <span>@faridahmadnrr</span>
             </a>
 
             <a
