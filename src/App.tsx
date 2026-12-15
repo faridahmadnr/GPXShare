@@ -32,6 +32,11 @@ const STORAGE_LIKES_KEY = 'tracks_likes_v3';
 const STORAGE_DOWNLOADS_KEY = 'tracks_downloads_v3';
 const STORAGE_QRIS_ENABLED_KEY = 'tracks_qris_enabled_v3';
 
+function getRouteIdFromUrl(): string | null {
+  if (typeof window === 'undefined') return null;
+  return new URLSearchParams(window.location.search).get('route');
+}
+
 export function App() {
   const { theme, toggleTheme } = useTheme();
   const { language, toggleLanguage, t } = useLanguage();
@@ -62,6 +67,11 @@ export function App() {
         if (isMounted) {
           if (cloudRoutes && cloudRoutes.length > 0) {
             setRoutes(cloudRoutes);
+            const urlRouteId = getRouteIdFromUrl();
+            if (urlRouteId) {
+              const matched = cloudRoutes.find((r) => r.id === urlRouteId);
+              if (matched) setActiveModalRoute(matched);
+            }
           }
           setIsSupportEnabled(cloudQris);
         }
@@ -140,10 +150,26 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState<number>(1);
 
-  const [activeModalRoute, setActiveModalRoute] = useState<Route | null>(null);
+  const [activeModalRoute, setActiveModalRoute] = useState<Route | null>(() => {
+    const urlRouteId = getRouteIdFromUrl();
+    if (!urlRouteId) return null;
+    return routes.find((r) => r.id === urlRouteId) ?? null;
+  });
   const [editingRoute, setEditingRoute] = useState<Route | null>(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isSupportOpen, setIsSupportOpen] = useState(false);
+
+  // Sync ?route=<id> in URL when opening or closing a route detail modal
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = new URL(window.location.href);
+    if (activeModalRoute) {
+      url.searchParams.set('route', activeModalRoute.id);
+    } else {
+      url.searchParams.delete('route');
+    }
+    window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [activeModalRoute]);
 
   // Responsive Items Per Page: 6 on mobile (<640px, 2x3 grid), 9 on desktop (>=640px, 3x3 grid)
   const [isMobile, setIsMobile] = useState<boolean>(() => {
@@ -276,8 +302,8 @@ export function App() {
       );
     }
 
-    // Sync to Supabase in background
-    updateLikeInSupabase(routeId, newLikes);
+    // Sync to Supabase atomically via RPC in background
+    void updateLikeInSupabase(routeId, isCurrentlyLiked ? -1 : 1);
   };
 
   const handleDownload = (routeId: string) => {
@@ -294,18 +320,21 @@ export function App() {
         curr && curr.id === routeId ? { ...curr, downloads: currentDownloads + 1 } : curr
       );
 
-      // Sync to Supabase in background
-      incrementDownloadInSupabase(routeId, currentDownloads);
+      // Sync to Supabase atomically via RPC in background
+      void incrementDownloadInSupabase(routeId);
     }
   };
 
-  const handleUploadSuccess = (newRoute: Route) => {
-    // Save to Supabase Cloud
-    saveRouteToSupabase(newRoute);
+  const handleUploadSuccess = async (newRoute: Route): Promise<boolean> => {
+    const result = await saveRouteToSupabase(newRoute);
+    if (!result.success) {
+      return false;
+    }
 
     setRoutes((prev) => [newRoute, ...prev]);
     setCurrentPage(1);
     setActiveModalRoute(newRoute);
+    return true;
   };
 
   const handleDeleteRoute = (e: React.MouseEvent, routeId: string) => {

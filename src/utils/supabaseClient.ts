@@ -125,50 +125,59 @@ export async function getRoutesFromSupabase(): Promise<Route[]> {
 /**
  * Insert a newly uploaded route to Supabase
  */
-export async function saveRouteToSupabase(newRoute: Route): Promise<boolean> {
-  if (!supabase) return false;
+export async function saveRouteToSupabase(
+  newRoute: Route
+): Promise<{ success: boolean; error?: string }> {
+  if (!supabase) {
+    return { success: true };
+  }
 
   try {
     const row = routeToDbRow(newRoute);
     const { error } = await supabase.from('routes').insert([row]);
     if (error) {
       console.error('[Supabase] Failed to insert route:', error.message);
-      return false;
+      return { success: false, error: error.message };
     }
-    return true;
+    return { success: true };
   } catch (err) {
     console.error('[Supabase] Unexpected error saving route:', err);
-    return false;
+    return { success: false, error: 'Unexpected network error.' };
   }
 }
 
 /**
- * Increment download count in Supabase
+ * Increment download count atomically in Supabase via RPC
  */
-export async function incrementDownloadInSupabase(routeId: string, currentDownloads: number): Promise<void> {
+export async function incrementDownloadInSupabase(routeId: string): Promise<void> {
   if (!supabase) return;
 
   try {
-    await supabase
-      .from('routes')
-      .update({ downloads: currentDownloads + 1 })
-      .eq('id', routeId);
+    const { error } = await supabase.rpc('increment_route_download', {
+      route_id: routeId,
+    });
+    if (error) {
+      console.warn('[Supabase] Failed to increment download count:', error.message);
+    }
   } catch (err) {
     console.error('[Supabase] Failed to update download count:', err);
   }
 }
 
 /**
- * Update like count in Supabase
+ * Toggle like count atomically in Supabase via RPC (+1 or -1)
  */
-export async function updateLikeInSupabase(routeId: string, newLikes: number): Promise<void> {
+export async function updateLikeInSupabase(routeId: string, delta: 1 | -1): Promise<void> {
   if (!supabase) return;
 
   try {
-    await supabase
-      .from('routes')
-      .update({ likes: newLikes })
-      .eq('id', routeId);
+    const { error } = await supabase.rpc('toggle_route_like', {
+      route_id: routeId,
+      delta,
+    });
+    if (error) {
+      console.warn('[Supabase] Failed to update like count:', error.message);
+    }
   } catch (err) {
     console.error('[Supabase] Failed to update like count:', err);
   }

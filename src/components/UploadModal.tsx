@@ -7,10 +7,12 @@ import { RouteVectorPreview } from './RouteVectorPreview';
 import { SocialIcon } from './SocialIcon';
 import type { TranslationCopy } from '../i18n/translations';
 
+const MAX_GPX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+
 interface UploadModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onUploadSuccess: (newRoute: Route) => void;
+  onUploadSuccess: (newRoute: Route) => Promise<boolean>;
   t: TranslationCopy['uploadModal'];
   gpsTrackLabel: string;
 }
@@ -41,6 +43,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   const [description, setDescription] = useState('');
 
   const [isDragging, setIsDragging] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
 
@@ -49,14 +52,32 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   if (!isOpen) return null;
 
   const handleClose = () => {
+    if (isSubmitting) return;
     setIsConfirming(false);
     setError(null);
     onClose();
   };
 
+  const resetForm = () => {
+    setFile(null);
+    setParsedData(null);
+    setTitle('');
+    setCity('');
+    setAuthor('');
+    setAuthorHandle('');
+    setDescription('');
+    setIsConfirming(false);
+    setError(null);
+  };
+
   const processGpxFile = (selectedFile: File) => {
     if (!selectedFile.name.toLowerCase().endsWith('.gpx')) {
       setError(t.errInvalidGpx);
+      return;
+    }
+
+    if (selectedFile.size > MAX_GPX_FILE_BYTES) {
+      setError(t.errFileTooLarge);
       return;
     }
 
@@ -115,8 +136,11 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   };
 
   // Step 2: Final Publish after user reviews
-  const handleFinalPublish = () => {
-    if (!parsedData || !title.trim()) return;
+  const handleFinalPublish = async () => {
+    if (!parsedData || !title.trim() || isSubmitting) return;
+
+    setIsSubmitting(true);
+    setError(null);
 
     // Smart defaults if optional fields are empty
     const rawAuthor = author.trim();
@@ -146,8 +170,15 @@ export const UploadModal: React.FC<UploadModalProps> = ({
       createdAt: new Date().toISOString().split('T')[0],
     };
 
-    onUploadSuccess(newRoute);
-    handleClose();
+    const ok = await onUploadSuccess(newRoute);
+    setIsSubmitting(false);
+
+    if (ok) {
+      resetForm();
+      onClose();
+    } else {
+      setError(t.errCloudSaveFailed);
+    }
   };
 
   return (
@@ -236,23 +267,33 @@ export const UploadModal: React.FC<UploadModalProps> = ({
               )}
             </div>
 
+            {/* Error Banner (if cloud save failed) */}
+            {error && (
+              <div className="p-3 bg-[var(--bg-surface-muted)] border border-red-500/50 text-red-500 text-xs font-mono flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row gap-3 pt-2">
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={() => setIsConfirming(false)}
-                className="flex-1 py-3 px-4 bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-[var(--text-tertiary)] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-pill)] hover:text-[var(--text-primary)] transition-colors"
+                className="flex-1 py-3 px-4 bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-[var(--text-tertiary)] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-pill)] hover:text-[var(--text-primary)] disabled:opacity-50 transition-colors"
               >
                 {t.backToEdit}
               </button>
 
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={handleFinalPublish}
-                className="flex-1 py-3 px-4 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[var(--btn-primary-hover)] transition-colors flex items-center justify-center gap-2"
+                className="flex-1 py-3 px-4 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[var(--btn-primary-hover)] disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
               >
                 <Check className="w-4 h-4" />
-                <span>{t.yesShare}</span>
+                <span>{isSubmitting ? t.publishing : t.yesShare}</span>
               </button>
             </div>
           </div>

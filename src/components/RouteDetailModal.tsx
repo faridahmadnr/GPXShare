@@ -125,21 +125,25 @@ export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({
       particleCount: 40,
       spread: 60,
       origin: { y: 0.8 },
-      colors: ['#ffffff', '#a1a1aa', '#52525b'],
+      colors: ['#10b981', '#71717a', '#18181b', '#f4f4f5'],
     });
   };
 
   const handleShare = () => {
+    const shareUrl = new URL(window.location.href);
+    shareUrl.searchParams.set('route', route.id);
+    const shareHref = shareUrl.toString();
+
     if (navigator.share) {
       navigator
         .share({
           title: route.title,
           text: t.shareText(route.title, route.distanceKm, route.province),
-          url: window.location.href,
+          url: shareHref,
         })
         .catch(() => {});
     } else {
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(shareHref);
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
     }

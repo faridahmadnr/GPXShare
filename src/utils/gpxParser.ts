@@ -60,6 +60,24 @@ export function coordinatesToSvgPath(
     .join(' ');
 }
 
+const MAX_STORED_COORDINATES = 1200;
+
+function downsampleCoordinates(
+  coords: [number, number][],
+  maxPoints: number = MAX_STORED_COORDINATES
+): [number, number][] {
+  if (coords.length <= maxPoints) return coords;
+
+  const sampled: [number, number][] = [];
+  const step = (coords.length - 1) / (maxPoints - 1);
+
+  for (let i = 0; i < maxPoints - 1; i++) {
+    sampled.push(coords[Math.round(i * step)]);
+  }
+  sampled.push(coords[coords.length - 1]);
+  return sampled;
+}
+
 // Parse GPX text content into structured route data
 export function parseGpxString(gpxText: string): {
   coordinates: [number, number][];
@@ -102,7 +120,7 @@ export function parseGpxString(gpxText: string): {
   }
 
   return {
-    coordinates,
+    coordinates: downsampleCoordinates(coordinates),
     distanceKm: parseFloat(totalDistance.toFixed(2)),
     elevationM: Math.round(totalEleGain),
   };
