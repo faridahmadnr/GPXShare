@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { UploadCloud, X, Check, AlertCircle } from 'lucide-react';
 import type { Route, SocialPlatform } from '../types/route';
-import { parseGpxString } from '../utils/gpxParser';
+import { parseGpxString, findDuplicateRoute } from '../utils/gpxParser';
 import { INDONESIA_PROVINCES } from '../data/indonesiaProvinces';
 import { RouteVectorPreview } from './RouteVectorPreview';
 import { SocialIcon } from './SocialIcon';
@@ -13,6 +13,7 @@ interface UploadModalProps {
   isOpen: boolean;
   onClose: () => void;
   onUploadSuccess: (newRoute: Route) => Promise<boolean>;
+  existingRoutes: Route[];
   t: TranslationCopy['uploadModal'];
   gpsTrackLabel: string;
 }
@@ -21,6 +22,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   isOpen,
   onClose,
   onUploadSuccess,
+  existingRoutes,
   t,
   gpsTrackLabel,
 }) => {
@@ -95,6 +97,17 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           return;
         }
 
+        const duplicate = findDuplicateRoute(
+          parsed.coordinates,
+          parsed.distanceKm,
+          existingRoutes
+        );
+        if (duplicate) {
+          setError(t.errDuplicateRoute(duplicate.title));
+          setParsedData(null);
+          return;
+        }
+
         setParsedData(parsed);
 
         // Auto pre-fill title from filename if empty
@@ -139,6 +152,16 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   const handleFinalPublish = async () => {
     if (!parsedData || !title.trim() || isSubmitting) return;
 
+    const duplicate = findDuplicateRoute(
+      parsedData.coordinates,
+      parsedData.distanceKm,
+      existingRoutes
+    );
+    if (duplicate) {
+      setError(t.errDuplicateRoute(duplicate.title));
+      return;
+    }
+
     setIsSubmitting(true);
     setError(null);
 
@@ -182,8 +205,8 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-overlay)] backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl my-auto overflow-hidden">
+    <div className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-overlay)] backdrop-blur-md overflow-y-auto">
+      <div className="anim-modal-panel relative w-full max-w-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl my-auto overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 border-b border-[var(--border-primary)] flex items-center justify-between bg-[var(--bg-surface-alt)]">
           <div className="flex items-center gap-2">
@@ -486,6 +509,9 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                     onChange={(e) => setAuthorHandle(e.target.value)}
                     className="w-full bg-[var(--bg-input)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder-[var(--text-muted)] text-xs font-mono px-3 py-2 focus:outline-none focus:border-[var(--text-primary)]"
                   />
+                  <p className="mt-1 text-[10px] text-[var(--text-muted)] leading-snug">
+                    {t.chooseSocialLeaderboardHint}
+                  </p>
                 </div>
               </div>
             </div>

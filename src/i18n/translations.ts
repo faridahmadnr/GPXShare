@@ -30,10 +30,22 @@ export const translations = {
     },
     hero: {
       badge: 'GPS ART & RUNNING ARCHIVE INDONESIA',
-      headlineTop: 'DISCOVER & SHARE.',
-      headlineBottom: 'UNIQUE GPX ROUTES.',
+      headlineTop: 'DISCOVER & SHARE',
+      headlineBottom: 'UNIQUE GPX ROUTES',
       subtitle:
         'Discover unique routes, share your GPX creations, and drop your Instagram or TikTok to connect with fellow runners.',
+      statsBadge: 'COMMUNITY ARCHIVE',
+      statsTracks: 'TRACKS',
+      statsDownloads: 'DOWNLOADS',
+      statsProvinces: 'PROVINCES',
+      statsDistance: 'TOTAL KM',
+      flipToTop3: 'Click to see Top 3 Contributors',
+      top3Badge: 'TOP 3 CONTRIBUTORS',
+      top3Subtitle: 'Ranked by uploaded routes',
+      top3Empty: 'Be the first contributor with a social handle!',
+      top3DownloadsUnit: 'dl',
+      top3RoutesUnit: (count: number) => `${count} ${count === 1 ? 'route' : 'routes'}`,
+      flipToStats: 'Click to return to Archive Stats',
     },
     filterBar: {
       searchPlaceholder: 'Search unique routes near you (e.g. Cat Route UGM)',
@@ -139,6 +151,8 @@ export const translations = {
       nameLabel: 'NAME',
       namePlaceholder: 'Your name / Community',
       chooseSocialLabel: 'SELECT SOCIAL MEDIA',
+      chooseSocialLeaderboardHint:
+        'Optional — add your handle to appear on the Top 3 Contributors leaderboard.',
       tipsLabel: '4. RUNNING TIPS / PARKING INFO',
       tipsPlaceholder: 'Example: Park near GSP, start at 6 AM, wide sidewalks...',
       cancel: 'CANCEL',
@@ -149,6 +163,8 @@ export const translations = {
       errParseFailed: 'Failed to read GPX file. The file format may be corrupted.',
       errNoFile: 'Please select or drop a GPX file first.',
       errNoTitle: 'Please enter a route title.',
+      errDuplicateRoute: (existingTitle: string) =>
+        `This GPX route already exists in the archive ("${existingTitle}").`,
       errCloudSaveFailed: 'Failed to save route to server. Please check your connection and try again.',
       defaultDescription: 'Community-contributed GPX running track.',
     },
@@ -225,10 +241,22 @@ export const translations = {
     },
     hero: {
       badge: 'ARSIP GPS ART & RUTE LARI INDONESIA',
-      headlineTop: 'TEMUKAN & BAGIKAN.',
-      headlineBottom: 'RUTE GPX UNIK.',
+      headlineTop: 'TEMUKAN & BAGIKAN',
+      headlineBottom: 'RUTE GPX UNIK',
       subtitle:
         'Temukan rute unik, bagikan kreasi GPX-mu, dan cantumkan Instagram atau TikTok untuk terhubung dengan sesama pelari.',
+      statsBadge: 'STATISTIK KOMUNITAS',
+      statsTracks: 'RUTE',
+      statsDownloads: 'UNDUHAN',
+      statsProvinces: 'PROVINSI',
+      statsDistance: 'TOTAL KM',
+      flipToTop3: 'Klik untuk lihat Top 3 Kontributor',
+      top3Badge: 'TOP 3 KONTRIBUTOR',
+      top3Subtitle: 'Berdasarkan jumlah rute diunggah',
+      top3Empty: 'Jadilah kontributor pertama dengan akun sosmed!',
+      top3DownloadsUnit: 'unduh',
+      top3RoutesUnit: (count: number) => `${count} rute`,
+      flipToStats: 'Klik untuk kembali ke Statistik',
     },
     filterBar: {
       searchPlaceholder: 'Cari rute unik di sekitarmu (mis. Rute Kucing UGM)',
@@ -257,7 +285,7 @@ export const translations = {
       openProfileTitle: (platform: string) => `Buka profil ${platform}`,
     },
     routeVector: {
-      gpsTrack: 'JEJAK GPS',
+      gpsTrack: 'RUTE GPS',
     },
     pagination: {
       prev: 'SEBELUMNYA',
@@ -334,6 +362,8 @@ export const translations = {
       nameLabel: 'NAMA',
       namePlaceholder: 'Nama kamu / Komunitas',
       chooseSocialLabel: 'PILIH SOSIAL MEDIA',
+      chooseSocialLeaderboardHint:
+        'Opsional — isi akun sosmed jika ingin tampil di leaderboard Top 3 Kontributor.',
       tipsLabel: '4. TIPS LARI / INFO PARKIR',
       tipsPlaceholder: 'Contoh: Parkir di GSP, start jam 6 pagi, trotoar lebar...',
       cancel: 'BATAL',
@@ -344,6 +374,8 @@ export const translations = {
       errParseFailed: 'Gagal membaca file GPX. Format file mungkin rusak.',
       errNoFile: 'Silakan pilih atau drop file GPX terlebih dahulu.',
       errNoTitle: 'Silakan isi judul rute.',
+      errDuplicateRoute: (existingTitle: string) =>
+        `Rute GPX ini terdeteksi sudah ada di arsip ("${existingTitle}").`,
       errCloudSaveFailed: 'Gagal menyimpan rute ke server. Periksa koneksi internet lalu coba lagi.',
       defaultDescription: 'Rute lari GPX kontribusi komunitas.',
     },

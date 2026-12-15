@@ -1,3 +1,5 @@
+import type { Route } from '../types/route';
+
 // Calculate distance between two lat/lng points using Haversine formula
 export function haversineDistance(
   lat1: number,
@@ -145,4 +147,125 @@ ${pointsXml}
     </trkseg>
   </trk>
 </gpx>`;
+}
+
+interface BoundingBox {
+  minLat: number;
+  maxLat: number;
+  minLng: number;
+  maxLng: number;
+}
+
+function getBoundingBox(coords: [number, number][]): BoundingBox {
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  let minLng = Infinity;
+  let maxLng = -Infinity;
+
+  for (const [lat, lng] of coords) {
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
+    if (lng < minLng) minLng = lng;
+    if (lng > maxLng) maxLng = lng;
+  }
+
+  return { minLat, maxLat, minLng, maxLng };
+}
+
+function sampleEvenly(
+  coords: [number, number][],
+  maxCount: number
+): [number, number][] {
+  if (coords.length <= maxCount) return coords;
+  const result: [number, number][] = [];
+  const step = (coords.length - 1) / (maxCount - 1);
+  for (let i = 0; i < maxCount; i++) {
+    result.push(coords[Math.round(i * step)]);
+  }
+  return result;
+}
+
+function computeOverlapRatio(
+  samples: [number, number][],
+  reference: [number, number][],
+  thresholdKm: number
+): number {
+  if (samples.length === 0 || reference.length === 0) return 0;
+
+  let matched = 0;
+  for (const [sLat, sLng] of samples) {
+    let minDist = Infinity;
+    for (const [rLat, rLng] of reference) {
+      const dist = haversineDistance(sLat, sLng, rLat, rLng);
+      if (dist < minDist) {
+        minDist = dist;
+        if (minDist <= thresholdKm) break;
+      }
+    }
+    if (minDist <= thresholdKm) {
+      matched += 1;
+    }
+  }
+
+  return matched / samples.length;
+}
+
+/**
+ * Detect whether a GPX route matches an existing route geometrically,
+ * independent of start point or traversal direction.
+ */
+export function findDuplicateRoute(
+  candidateCoords: [number, number][],
+  candidateDistanceKm: number,
+  existingRoutes: Route[]
+): Route | null {
+  if (!candidateCoords || candidateCoords.length < 2) return null;
+
+  const candidateBox = getBoundingBox(candidateCoords);
+  const candidateSamples = sampleEvenly(candidateCoords, 30);
+  const candidateRef = sampleEvenly(candidateCoords, 120);
+
+  const BBOX_TOLERANCE_DEG = 0.0025; // ~275m
+  const OVERLAP_RADIUS_KM = 0.075; // 75m
+  const MIN_OVERLAP_RATIO = 0.85;
+
+  for (const existing of existingRoutes) {
+    if (!existing.coordinates || existing.coordinates.length < 2) continue;
+
+    const maxDist = Math.max(candidateDistanceKm, existing.distanceKm);
+    const allowedDistDiff = Math.max(0.25, maxDist * 0.08);
+    if (Math.abs(candidateDistanceKm - existing.distanceKm) > allowedDistDiff) {
+      continue;
+    }
+
+    const existingBox = getBoundingBox(existing.coordinates);
+    if (
+      Math.abs(candidateBox.minLat - existingBox.minLat) > BBOX_TOLERANCE_DEG ||
+      Math.abs(candidateBox.maxLat - existingBox.maxLat) > BBOX_TOLERANCE_DEG ||
+      Math.abs(candidateBox.minLng - existingBox.minLng) > BBOX_TOLERANCE_DEG ||
+      Math.abs(candidateBox.maxLng - existingBox.maxLng) > BBOX_TOLERANCE_DEG
+    ) {
+      continue;
+    }
+
+    const existingRef = sampleEvenly(existing.coordinates, 120);
+    const forwardOverlap = computeOverlapRatio(
+      candidateSamples,
+      existingRef,
+      OVERLAP_RADIUS_KM
+    );
+    if (forwardOverlap < MIN_OVERLAP_RATIO) continue;
+
+    const existingSamples = sampleEvenly(existing.coordinates, 30);
+    const backwardOverlap = computeOverlapRatio(
+      existingSamples,
+      candidateRef,
+      OVERLAP_RADIUS_KM
+    );
+    if (backwardOverlap >= MIN_OVERLAP_RATIO) {
+      return existing;
+    }
+  }
+
+  return null;
 }

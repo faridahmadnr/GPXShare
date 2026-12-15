@@ -21,8 +21,8 @@ export const SupportModal: React.FC<SupportModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl overflow-hidden my-auto">
+    <div className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md">
+      <div className="anim-modal-panel relative w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl overflow-hidden my-auto">
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-[var(--border-primary)] flex items-center justify-between bg-[var(--bg-surface-alt)]">
           <div className="flex items-center gap-2">

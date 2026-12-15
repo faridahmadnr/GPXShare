@@ -394,7 +394,7 @@ export function App() {
         t={t.navbar}
       />
 
-      <Hero t={t.hero} />
+      <Hero routes={routes} t={t.hero} />
 
       <FilterBar
         searchQuery={searchQuery}
@@ -412,10 +412,11 @@ export function App() {
         {paginatedRoutes.length > 0 ? (
           <>
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6">
-              {paginatedRoutes.map((route) => (
+              {paginatedRoutes.map((route, idx) => (
                 <RouteCard
                   key={route.id}
                   route={route}
+                  index={idx}
                   onSelect={(r) => setActiveModalRoute(r)}
                   onLike={handleLike}
                   isLiked={likedRouteIds.includes(route.id)}
@@ -488,6 +489,7 @@ export function App() {
         isOpen={isUploadOpen}
         onClose={() => setIsUploadOpen(false)}
         onUploadSuccess={handleUploadSuccess}
+        existingRoutes={routes}
         t={t.uploadModal}
         gpsTrackLabel={t.routeVector.gpsTrack}
       />

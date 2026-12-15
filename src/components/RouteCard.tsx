@@ -15,6 +15,7 @@ interface RouteCardProps {
   onDelete?: (e: React.MouseEvent, routeId: string) => void;
   t: TranslationCopy['routeCard'];
   gpsTrackLabel: string;
+  index?: number;
 }
 
 export const RouteCard: React.FC<RouteCardProps> = ({
@@ -26,13 +27,15 @@ export const RouteCard: React.FC<RouteCardProps> = ({
   onDelete,
   t,
   gpsTrackLabel,
+  index = 0,
 }) => {
   const socialUrl = getSocialUrl(route.authorPlatform, route.authorHandle);
 
   return (
     <div
       onClick={() => onSelect(route)}
-      className="group relative bg-[var(--bg-surface)] border border-[var(--border-primary)] hover:border-[var(--border-hover)] transition-all duration-200 cursor-pointer flex flex-col justify-between overflow-hidden"
+      style={{ '--anim-delay': `${(index % 9) * 45}ms` } as React.CSSProperties}
+      className="anim-card-enter group relative bg-[var(--bg-surface)] border border-[var(--border-primary)] hover:border-[var(--border-hover)] hover:-translate-y-1 transition-[transform,border-color,box-shadow] duration-200 cursor-pointer flex flex-col justify-between overflow-hidden"
     >
       {/* Top auto-rendered vector shape preview */}
       <div className="relative aspect-[16/10] w-full bg-[var(--bg-preview)] overflow-hidden">
@@ -148,7 +151,7 @@ export const RouteCard: React.FC<RouteCardProps> = ({
           </div>
 
           {/* Action indicator */}
-          <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-widest text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] flex items-center gap-0.5 sm:gap-1">
+          <span className="text-[10px] sm:text-[11px] font-mono uppercase tracking-widest text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] group-hover:translate-x-0.5 transition-[transform,color] duration-200 flex items-center gap-0.5 sm:gap-1">
             <span className="hidden xs:inline">{t.view} </span>
             {t.gpx}
           </span>

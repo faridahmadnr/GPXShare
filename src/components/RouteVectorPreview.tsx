@@ -35,28 +35,31 @@ export const RouteVectorPreview: React.FC<RouteVectorPreviewProps> = ({
 
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-full p-2"
+        className="w-full h-full p-2 transition-transform duration-300 ease-out group-hover:scale-[1.04]"
         style={{ filter: 'drop-shadow(0 0 10px var(--vector-shadow))' }}
         preserveAspectRatio="xMidYMid meet"
       >
         {/* Glow halo */}
         <path
           d={pathString}
+          pathLength={1}
           fill="none"
           stroke="var(--vector-halo)"
           strokeWidth="4"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="opacity-25"
+          className="anim-gpx-path opacity-25"
         />
         {/* Primary sharp route line */}
         <path
           d={pathString}
+          pathLength={1}
           fill="none"
           stroke="var(--vector-stroke)"
           strokeWidth="2.2"
           strokeLinecap="round"
           strokeLinejoin="round"
+          className="anim-gpx-path"
         />
       </svg>
 

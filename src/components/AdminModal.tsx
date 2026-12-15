@@ -54,8 +54,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md">
-      <div className="w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl p-6 relative">
+    <div className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md">
+      <div className="anim-modal-panel w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl p-6 relative">
         <button
           onClick={onClose}
           className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
