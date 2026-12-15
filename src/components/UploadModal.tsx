@@ -1,22 +1,26 @@
 import React, { useState, useRef } from 'react';
 import { UploadCloud, X, Check, AlertCircle } from 'lucide-react';
-// import confetti from 'canvas-confetti';
 import type { Route, SocialPlatform } from '../types/route';
 import { parseGpxString } from '../utils/gpxParser';
 import { INDONESIA_PROVINCES } from '../data/indonesiaProvinces';
 import { RouteVectorPreview } from './RouteVectorPreview';
 import { SocialIcon } from './SocialIcon';
+import type { TranslationCopy } from '../i18n/translations';
 
 interface UploadModalProps {
   isOpen: boolean;
   onClose: () => void;
   onUploadSuccess: (newRoute: Route) => void;
+  t: TranslationCopy['uploadModal'];
+  gpsTrackLabel: string;
 }
 
 export const UploadModal: React.FC<UploadModalProps> = ({
   isOpen,
   onClose,
   onUploadSuccess,
+  t,
+  gpsTrackLabel,
 }) => {
   const [file, setFile] = useState<File | null>(null);
   const [parsedData, setParsedData] = useState<{
@@ -52,7 +56,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
   const processGpxFile = (selectedFile: File) => {
     if (!selectedFile.name.toLowerCase().endsWith('.gpx')) {
-      setError('Pilih file .gpx yang valid dari Strava, Garmin, atau Coros.');
+      setError(t.errInvalidGpx);
       return;
     }
 
@@ -65,7 +69,7 @@ export const UploadModal: React.FC<UploadModalProps> = ({
       try {
         const parsed = parseGpxString(content);
         if (!parsed.coordinates || parsed.coordinates.length < 2) {
-          setError('File GPX tidak memiliki titik koordinat GPS yang cukup.');
+          setError(t.errNotEnoughPoints);
           setParsedData(null);
           return;
         }
@@ -77,8 +81,8 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           const rawName = selectedFile.name.replace(/\.gpx$/i, '').replace(/[-_]/g, ' ');
           setTitle(rawName.toUpperCase());
         }
-      } catch (err) {
-        setError('Gagal membaca file GPX. Format file mungkin rusak.');
+      } catch {
+        setError(t.errParseFailed);
         setParsedData(null);
       }
     };
@@ -97,12 +101,12 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   const handlePreSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!parsedData) {
-      setError('Silakan pilih atau drop file GPX terlebih dahulu.');
+      setError(t.errNoFile);
       return;
     }
 
     if (!title.trim()) {
-      setError('Silakan isi judul rute.');
+      setError(t.errNoTitle);
       return;
     }
 
@@ -137,39 +141,30 @@ export const UploadModal: React.FC<UploadModalProps> = ({
       downloads: 1,
       likes: 1,
       coordinates: parsedData.coordinates,
-      description: description.trim() || 'Community-contributed GPX running track.',
+      description: description.trim() || t.defaultDescription,
       surface: 'Paved Asphalt & Road',
       createdAt: new Date().toISOString().split('T')[0],
     };
 
     onUploadSuccess(newRoute);
-
-    // Efek animasi/confetti saat upload dinonaktifkan sementara (di-comment):
-    // confetti({
-    //   particleCount: 70,
-    //   spread: 70,
-    //   origin: { y: 0.6 },
-    //   colors: ['#ffffff', '#e4e4e7', '#a1a1aa'],
-    // });
-
     handleClose();
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-xl bg-[#0c0c0f] border border-[#27272a] shadow-2xl my-auto overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-overlay)] backdrop-blur-md overflow-y-auto">
+      <div className="relative w-full max-w-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl my-auto overflow-hidden">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-[#1f1f23] flex items-center justify-between bg-[#08080a]">
+        <div className="px-6 py-4 border-b border-[var(--border-primary)] flex items-center justify-between bg-[var(--bg-surface-alt)]">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 bg-white" />
-            <span className="text-xs font-mono uppercase tracking-widest text-zinc-300">
-              {isConfirming ? 'CONFIRM & REVIEW' : 'UPLOAD & SHARE GPX TRACK'}
+            <span className="w-2 h-2 bg-[var(--text-primary)]" />
+            <span className="text-xs font-mono uppercase tracking-widest text-[var(--text-tertiary)]">
+              {isConfirming ? t.headerConfirm : t.headerUpload}
             </span>
           </div>
 
           <button
             onClick={handleClose}
-            className="p-1.5 text-zinc-500 hover:text-white hover:bg-zinc-800 transition-colors"
+            className="p-1.5 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-pill)] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -179,53 +174,62 @@ export const UploadModal: React.FC<UploadModalProps> = ({
         {isConfirming ? (
           <div className="p-6 flex flex-col gap-5 max-h-[85vh] overflow-y-auto">
             {/* Warning Alert */}
-            <div className="p-4 bg-zinc-950 border border-zinc-700/80 flex items-start gap-3">
-              <AlertCircle className="w-5 h-5 text-white flex-shrink-0 mt-0.5" />
+            <div className="p-4 bg-[var(--bg-surface-alt)] border border-[var(--border-strong)] flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-[var(--text-primary)] flex-shrink-0 mt-0.5" />
               <div className="flex flex-col gap-1">
-                <span className="text-xs font-mono font-bold text-white uppercase tracking-wider">
-                  REVIEW BEFORE SHARING
+                <span className="text-xs font-mono font-bold text-[var(--text-primary)] uppercase tracking-wider">
+                  {t.reviewWarningTitle}
                 </span>
-                <p className="text-[11px] text-zinc-400 leading-relaxed font-normal">
-                  Karena platform ini <strong>tanpa login</strong>, rute yang sudah di-share <strong>tidak bisa diedit sendiri</strong> (hubungi admin jika terjadi kesalahan terkait informasi GPX).
+                <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed font-normal">
+                  {t.reviewWarningBodyPrefix}
+                  <strong className="text-[var(--text-primary)]">{t.reviewWarningBodyStrong1}</strong>
+                  {t.reviewWarningBodyMiddle}
+                  <strong className="text-[var(--text-primary)]">{t.reviewWarningBodyStrong2}</strong>
+                  {t.reviewWarningBodySuffix}
                 </p>
               </div>
             </div>
 
             {/* Route Summary */}
-            <div className="p-4 bg-[#101014] border border-[#222227] flex flex-col gap-3 font-mono text-xs">
-              <div className="flex justify-between items-center pb-2 border-b border-zinc-800/80">
-                <span className="text-zinc-500 uppercase text-[11px]">JUDUL RUTE:</span>
-                <span className="text-white font-bold uppercase truncate max-w-[220px]">
+            <div className="p-4 bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] flex flex-col gap-3 font-mono text-xs">
+              <div className="flex justify-between items-center pb-2 border-b border-[var(--border-primary)]">
+                <span className="text-[var(--text-muted)] uppercase text-[11px]">{t.labelTitle}</span>
+                <span className="text-[var(--text-primary)] font-bold uppercase truncate max-w-[220px]">
                   {title.trim().toUpperCase()}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center pb-2 border-b border-zinc-800/80">
-                <span className="text-zinc-500 uppercase text-[11px]">LOKASI:</span>
-                <span className="text-zinc-300 uppercase truncate max-w-[220px]">
+              <div className="flex justify-between items-center pb-2 border-b border-[var(--border-primary)]">
+                <span className="text-[var(--text-muted)] uppercase text-[11px]">{t.labelLocation}</span>
+                <span className="text-[var(--text-tertiary)] uppercase truncate max-w-[220px]">
                   {province} {city.trim() ? `(${city.trim().toUpperCase()})` : ''}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center pb-2 border-b border-zinc-800/80">
-                <span className="text-zinc-500 uppercase text-[11px]">JARAK & ELEVASI:</span>
-                <span className="text-zinc-300">
+              <div className="flex justify-between items-center pb-2 border-b border-[var(--border-primary)]">
+                <span className="text-[var(--text-muted)] uppercase text-[11px]">
+                  {t.labelDistanceElev}
+                </span>
+                <span className="text-[var(--text-tertiary)]">
                   {parsedData?.distanceKm.toFixed(1)} KM • +{parsedData?.elevationM}M ELEV
                 </span>
               </div>
 
-              <div className="flex justify-between items-center pb-2 border-b border-zinc-800/80">
-                <span className="text-zinc-500 uppercase text-[11px]">NAMA KREATOR:</span>
-                <span className="text-zinc-300 truncate max-w-[220px]">
-                  {author.trim() || 'Anonymous'}
+              <div className="flex justify-between items-center pb-2 border-b border-[var(--border-primary)]">
+                <span className="text-[var(--text-muted)] uppercase text-[11px]">{t.labelCreator}</span>
+                <span className="text-[var(--text-tertiary)] truncate max-w-[220px]">
+                  {author.trim() || t.anonymous}
                 </span>
               </div>
 
               {authorHandle.trim() && (
                 <div className="flex justify-between items-center">
-                  <span className="text-zinc-500 uppercase text-[11px]">SOSIAL MEDIA:</span>
-                  <span className="text-zinc-300 flex items-center gap-1.5">
-                    <SocialIcon platform={authorPlatform} className="w-3 h-3 text-zinc-400" />
+                  <span className="text-[var(--text-muted)] uppercase text-[11px]">{t.labelSocial}</span>
+                  <span className="text-[var(--text-tertiary)] flex items-center gap-1.5">
+                    <SocialIcon
+                      platform={authorPlatform}
+                      className="w-3 h-3 text-[var(--text-secondary)]"
+                    />
                     <span>@{authorHandle.trim().replace(/^@/, '')}</span>
                   </span>
                 </div>
@@ -237,18 +241,18 @@ export const UploadModal: React.FC<UploadModalProps> = ({
               <button
                 type="button"
                 onClick={() => setIsConfirming(false)}
-                className="flex-1 py-3 px-4 bg-zinc-900 border border-zinc-700 text-zinc-300 font-mono text-xs font-bold uppercase tracking-wider hover:bg-zinc-800 hover:text-white transition-colors"
+                className="flex-1 py-3 px-4 bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-[var(--text-tertiary)] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[var(--bg-pill)] hover:text-[var(--text-primary)] transition-colors"
               >
-                ← BACK TO EDIT
+                {t.backToEdit}
               </button>
 
               <button
                 type="button"
                 onClick={handleFinalPublish}
-                className="flex-1 py-3 px-4 bg-white text-black font-mono text-xs font-bold uppercase tracking-wider hover:bg-zinc-200 transition-colors flex items-center justify-center gap-2"
+                className="flex-1 py-3 px-4 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[var(--btn-primary-hover)] transition-colors flex items-center justify-center gap-2"
               >
                 <Check className="w-4 h-4" />
-                <span>YES, SHARE ROUTE</span>
+                <span>{t.yesShare}</span>
               </button>
             </div>
           </div>
@@ -257,8 +261,8 @@ export const UploadModal: React.FC<UploadModalProps> = ({
           <form onSubmit={handlePreSubmit} className="p-6 flex flex-col gap-5 max-h-[85vh] overflow-y-auto">
             {/* Step 1: File Drag & Drop */}
             <div>
-              <div className="text-[11px] font-mono uppercase text-zinc-400 mb-1.5">
-                1. FILE GPX <span className="text-white">*</span>
+              <div className="text-[11px] font-mono uppercase text-[var(--text-secondary)] mb-1.5">
+                {t.step1Label} <span className="text-[var(--text-primary)]">*</span>
               </div>
 
               <div
@@ -271,44 +275,49 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                 onClick={() => fileInputRef.current?.click()}
                 className={`border-2 border-dashed p-6 text-center cursor-pointer transition-colors ${
                   isDragging
-                    ? 'border-white bg-zinc-900/60'
+                    ? 'border-[var(--text-primary)] bg-[var(--bg-surface-muted)]'
                     : parsedData
-                    ? 'border-zinc-500 bg-[#070709]'
-                    : 'border-[#27272a] hover:border-zinc-500 bg-[#070709]'
+                    ? 'border-[var(--border-hover)] bg-[var(--bg-surface-alt)]'
+                    : 'border-[var(--border-strong)] hover:border-[var(--border-hover)] bg-[var(--bg-surface-alt)]'
                 }`}
               >
                 <input
                   type="file"
                   ref={fileInputRef}
-                  onChange={(e) => e.target.files && e.target.files[0] && processGpxFile(e.target.files[0])}
+                  onChange={(e) =>
+                    e.target.files && e.target.files[0] && processGpxFile(e.target.files[0])
+                  }
                   accept=".gpx"
                   className="hidden"
                 />
 
                 {parsedData ? (
                   <div className="flex flex-col items-center gap-3">
-                    <div className="w-full max-w-[240px] h-28 bg-black/60 border border-zinc-800 rounded overflow-hidden">
-                      <RouteVectorPreview coordinates={parsedData.coordinates} />
+                    <div className="w-full max-w-[240px] h-28 bg-[var(--bg-preview)] border border-[var(--border-strong)] rounded overflow-hidden">
+                      <RouteVectorPreview
+                        coordinates={parsedData.coordinates}
+                        label={gpsTrackLabel}
+                      />
                     </div>
-                    <div className="flex items-center gap-2 text-white font-mono text-xs font-bold">
-                      <Check className="w-4 h-4 text-white" />
+                    <div className="flex items-center gap-2 text-[var(--text-primary)] font-mono text-xs font-bold">
+                      <Check className="w-4 h-4 text-[var(--text-primary)]" />
                       <span>{file?.name}</span>
                     </div>
-                    <span className="text-[11px] font-mono text-zinc-400">
+                    <span className="text-[11px] font-mono text-[var(--text-secondary)]">
                       {parsedData.distanceKm.toFixed(1)} KM • +{parsedData.elevationM}M ELEV
                     </span>
-                    <span className="text-[10px] font-mono text-zinc-600 underline">
-                      Klik untuk ganti file
+                    <span className="text-[10px] font-mono text-[var(--text-muted)] underline">
+                      {t.clickToReplace}
                     </span>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2">
-                    <UploadCloud className="w-8 h-8 text-zinc-500" />
-                    <span className="text-xs font-mono uppercase tracking-wider text-white">
-                      Drag & Drop file .GPX ke sini
+                    <UploadCloud className="w-8 h-8 text-[var(--text-muted)]" />
+                    <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-primary)]">
+                      {t.dragDropTitle}
                     </span>
-                    <span className="text-[11px] font-mono text-zinc-500">
-                      atau klik untuk browse dari device
+                    <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                      {t.dragDropSubtitle}
                     </span>
                   </div>
                 )}
@@ -317,40 +326,44 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
             {/* Error Banner */}
             {error && (
-              <div className="p-3 bg-zinc-900 border border-zinc-700 text-zinc-300 text-xs font-mono flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-white flex-shrink-0" />
+              <div className="p-3 bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-[var(--text-tertiary)] text-xs font-mono flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-[var(--text-primary)] flex-shrink-0" />
                 <span>{error}</span>
               </div>
             )}
 
             {/* Step 2: Judul Rute */}
             <div>
-              <label className="block text-[11px] font-mono uppercase text-zinc-400 mb-1.5">
-                2. JUDUL RUTE <span className="text-white">*</span>
+              <label className="block text-[11px] font-mono uppercase text-[var(--text-secondary)] mb-1.5">
+                {t.step2Label} <span className="text-[var(--text-primary)]">*</span>
               </label>
               <input
                 type="text"
                 required
-                placeholder="Contoh: RUTE KUCING UGM"
+                placeholder={t.titlePlaceholder}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full bg-[#121216] border border-[#27272a] text-white text-xs font-mono px-3 py-2.5 focus:outline-none focus:border-white uppercase"
+                className="w-full bg-[var(--bg-input)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder-[var(--text-muted)] text-xs font-mono px-3 py-2.5 focus:outline-none focus:border-[var(--text-primary)] uppercase"
               />
             </div>
 
             {/* Step 3: Lokasi */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-mono uppercase text-zinc-400 mb-1.5">
-                  PROVINSI <span className="text-white">*</span>
+                <label className="block text-[11px] font-mono uppercase text-[var(--text-secondary)] mb-1.5">
+                  {t.provinceLabel} <span className="text-[var(--text-primary)]">*</span>
                 </label>
                 <select
                   value={province}
                   onChange={(e) => setProvince(e.target.value)}
-                  className="w-full bg-[#121216] border border-[#27272a] text-white text-xs font-mono px-3 py-2.5 focus:outline-none focus:border-white uppercase cursor-pointer"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-mono px-3 py-2.5 focus:outline-none focus:border-[var(--text-primary)] uppercase cursor-pointer"
                 >
                   {INDONESIA_PROVINCES.map((prov) => (
-                    <option key={prov} value={prov} className="bg-[#121216] text-white">
+                    <option
+                      key={prov}
+                      value={prov}
+                      className="bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                    >
                       {prov}
                     </option>
                   ))}
@@ -358,42 +371,42 @@ export const UploadModal: React.FC<UploadModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-mono uppercase text-zinc-400 mb-1.5">
-                  KOTA / KABUPATEN
+                <label className="block text-[11px] font-mono uppercase text-[var(--text-secondary)] mb-1.5">
+                  {t.cityLabel}
                 </label>
                 <input
                   type="text"
-                  placeholder="Contoh: Sleman, Jakarta Selatan"
+                  placeholder={t.cityPlaceholder}
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="w-full bg-[#121216] border border-[#27272a] text-white text-xs font-mono px-3 py-2.5 focus:outline-none focus:border-white uppercase"
+                  className="w-full bg-[var(--bg-input)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder-[var(--text-muted)] text-xs font-mono px-3 py-2.5 focus:outline-none focus:border-[var(--text-primary)] uppercase"
                 />
               </div>
             </div>
 
             {/* Step 4: Identitas & Media Sosial */}
-            <div className="pt-2 border-t border-[#1a1a1f]">
-              <div className="text-[11px] font-mono uppercase text-zinc-400 mb-2">
-                3. NAMA & SOSIAL MEDIA
+            <div className="pt-2 border-t border-[var(--border-subtle)]">
+              <div className="text-[11px] font-mono uppercase text-[var(--text-secondary)] mb-2">
+                {t.step3Label}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-zinc-500 mb-1">
-                    NAMA
+                  <label className="block text-[10px] font-mono uppercase text-[var(--text-muted)] mb-1">
+                    {t.nameLabel}
                   </label>
                   <input
                     type="text"
-                    placeholder="Nama kamu / Komunitas"
+                    placeholder={t.namePlaceholder}
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
-                    className="w-full bg-[#121216] border border-[#27272a] text-white text-xs font-mono px-3 py-2 focus:outline-none focus:border-white"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder-[var(--text-muted)] text-xs font-mono px-3 py-2 focus:outline-none focus:border-[var(--text-primary)]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-mono uppercase text-zinc-500 mb-1">
-                    PILIH SOSIAL MEDIA
+                  <label className="block text-[10px] font-mono uppercase text-[var(--text-muted)] mb-1">
+                    {t.chooseSocialLabel}
                   </label>
                   <div className="flex items-center gap-1.5 mb-1.5">
                     <button
@@ -401,8 +414,8 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                       onClick={() => setAuthorPlatform('instagram')}
                       className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-mono uppercase tracking-wider border transition-colors ${
                         authorPlatform === 'instagram'
-                          ? 'bg-white text-black font-bold border-white'
-                          : 'bg-[#121216] text-zinc-400 border-[#27272a] hover:text-white'
+                          ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-bold border-[var(--btn-primary-bg)]'
+                          : 'bg-[var(--bg-input)] text-[var(--text-secondary)] border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <SocialIcon platform="instagram" className="w-3 h-3" />
@@ -414,8 +427,8 @@ export const UploadModal: React.FC<UploadModalProps> = ({
                       onClick={() => setAuthorPlatform('tiktok')}
                       className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-mono uppercase tracking-wider border transition-colors ${
                         authorPlatform === 'tiktok'
-                          ? 'bg-white text-black font-bold border-white'
-                          : 'bg-[#121216] text-zinc-400 border-[#27272a] hover:text-white'
+                          ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-bold border-[var(--btn-primary-bg)]'
+                          : 'bg-[var(--bg-input)] text-[var(--text-secondary)] border-[var(--border-strong)] hover:text-[var(--text-primary)]'
                       }`}
                     >
                       <SocialIcon platform="tiktok" className="w-3 h-3" />
@@ -425,48 +438,50 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
                   <input
                     type="text"
-                    placeholder={authorPlatform === 'instagram' ? '@username_ig' : '@username_tiktok'}
+                    placeholder={
+                      authorPlatform === 'instagram' ? '@username_ig' : '@username_tiktok'
+                    }
                     value={authorHandle}
                     onChange={(e) => setAuthorHandle(e.target.value)}
-                    className="w-full bg-[#121216] border border-[#27272a] text-white text-xs font-mono px-3 py-2 focus:outline-none focus:border-white"
+                    className="w-full bg-[var(--bg-input)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder-[var(--text-muted)] text-xs font-mono px-3 py-2 focus:outline-none focus:border-[var(--text-primary)]"
                   />
                 </div>
               </div>
             </div>
 
             {/* Step 5: Tips Rute */}
-            <div className="pt-2 border-t border-[#1a1a1f]">
-              <label className="block text-[11px] font-mono uppercase text-zinc-400 mb-1.5">
-                4. TIPS LARI / INFO PARKIR
+            <div className="pt-2 border-t border-[var(--border-subtle)]">
+              <label className="block text-[11px] font-mono uppercase text-[var(--text-secondary)] mb-1.5">
+                {t.tipsLabel}
               </label>
               <input
                 type="text"
-                placeholder="Contoh: Parkir di GSP, start jam 6 pagi, trotoar lebar..."
+                placeholder={t.tipsPlaceholder}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full bg-[#121216] border border-[#27272a] text-white text-xs font-mono px-3 py-2.5 focus:outline-none focus:border-white"
+                className="w-full bg-[var(--bg-input)] border border-[var(--border-strong)] text-[var(--text-primary)] placeholder-[var(--text-muted)] text-xs font-mono px-3 py-2.5 focus:outline-none focus:border-[var(--text-primary)]"
               />
             </div>
 
             {/* Submit Action */}
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#1f1f23]">
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--border-primary)]">
               <button
                 type="button"
                 onClick={handleClose}
-                className="px-4 py-2 text-xs font-mono uppercase tracking-wider text-zinc-400 hover:text-white"
+                className="px-4 py-2 text-xs font-mono uppercase tracking-wider text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
-                CANCEL
+                {t.cancel}
               </button>
               <button
                 type="submit"
                 disabled={!parsedData}
                 className={`px-6 py-2.5 text-xs font-mono font-bold uppercase tracking-wider transition-all ${
                   parsedData
-                    ? 'bg-white text-black hover:bg-zinc-200 active:scale-95'
-                    : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] hover:bg-[var(--btn-primary-hover)] active:scale-95'
+                    : 'bg-[var(--btn-disabled-bg)] text-[var(--btn-disabled-text)] cursor-not-allowed'
                 }`}
               >
-                REVIEW & SHARE →
+                {t.reviewAndShare}
               </button>
             </div>
           </form>

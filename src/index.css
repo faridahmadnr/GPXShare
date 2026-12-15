@@ -3,38 +3,93 @@
 
 @layer base {
   :root {
-    --bg-primary: #050505;
-    --bg-secondary: #0f0f11;
-    --bg-card: #141416;
-    --border-subtle: #242427;
-    --text-primary: #f4f4f5;
-    --text-secondary: #a1a1aa;
-    --text-muted: #52525b;
+    color-scheme: light dark;
+
+    &:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+    &:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    --bg-page: light-dark(#f8f8fa, #050505);
+    --bg-header: light-dark(rgba(255, 255, 255, 0.92), rgba(5, 5, 5, 0.9));
+    --bg-sticky: light-dark(rgba(250, 250, 252, 0.95), rgba(7, 7, 9, 0.95));
+    --bg-surface: light-dark(#ffffff, #0c0c0f);
+    --bg-surface-alt: light-dark(#f4f4f6, #08080a);
+    --bg-surface-muted: light-dark(#f4f4f6, #101014);
+    --bg-input: light-dark(#ffffff, #121216);
+    --bg-preview: light-dark(#f0f0f4, #0a0a0c);
+    --bg-footer-bottom: light-dark(#f0f0f4, #040406);
+    --bg-badge: light-dark(rgba(255, 255, 255, 0.92), rgba(0, 0, 0, 0.85));
+    --bg-overlay: light-dark(rgba(9, 9, 11, 0.55), rgba(0, 0, 0, 0.85));
+    --bg-pill: light-dark(#e4e4e7, #18181b);
+    --bg-pill-hover: light-dark(#d4d4d8, #27272a);
+    --bg-empty: light-dark(#ffffff, #0a0a0d);
+
+    --border-primary: light-dark(#e4e4e7, #1f1f23);
+    --border-strong: light-dark(#d4d4d8, #27272a);
+    --border-subtle: light-dark(#e4e4e7, #1a1a1f);
+    --border-hover: light-dark(#71717a, #71717a);
+
+    --text-primary: light-dark(#09090b, #ffffff);
+    --text-body: light-dark(#18181b, #f4f4f5);
+    --text-secondary: light-dark(#52525b, #a1a1aa);
+    --text-tertiary: light-dark(#3f3f46, #d4d4d8);
+    --text-muted: light-dark(#71717a, #71717a);
+    --text-subtle: light-dark(#a1a1aa, #52525b);
+    --hero-muted: light-dark(#a1a1aa, #52525b);
+
+    --btn-primary-bg: light-dark(#09090b, #ffffff);
+    --btn-primary-text: light-dark(#ffffff, #000000);
+    --btn-primary-hover: light-dark(#27272a, #e4e4e7);
+    --btn-disabled-bg: light-dark(#e4e4e7, #27272a);
+    --btn-disabled-text: light-dark(#a1a1aa, #71717a);
+
+    --vector-grid: light-dark(#09090b, #ffffff);
+    --vector-halo: light-dark(#a1a1aa, #71717a);
+    --vector-stroke: light-dark(#09090b, #f4f4f5);
+    --vector-shadow: light-dark(rgba(0, 0, 0, 0.14), rgba(255, 255, 255, 0.15));
+
+    --logo-filter: light-dark(invert(1), none);
+    --logo-blend: light-dark(multiply, screen);
+
+    --scrollbar-track: light-dark(#f4f4f5, #09090b);
+    --scrollbar-thumb: light-dark(#d4d4d8, #27272a);
+    --scrollbar-thumb-hover: light-dark(#a1a1aa, #3f3f46);
+
+    --leaflet-bg: light-dark(#ffffff, #18181b);
+    --leaflet-bg-hover: light-dark(#f4f4f5, #27272a);
+    --leaflet-text: light-dark(#09090b, #f4f4f5);
+    --leaflet-border: light-dark(#d4d4d8, #27272a);
+
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
 
   body {
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
+    background-color: var(--bg-page);
+    color: var(--text-body);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     letter-spacing: -0.01em;
     overflow-x: hidden;
   }
 }
 
-/* Custom subtle scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #09090b;
-}
-::-webkit-scrollbar-thumb {
-  background: #27272a;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #3f3f46;
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
 }
 
 /* Map styling */
@@ -42,10 +97,10 @@
   font-family: inherit;
 }
 .leaflet-bar a {
-  background-color: #18181b !important;
-  color: #f4f4f5 !important;
-  border-color: #27272a !important;
+  background-color: var(--leaflet-bg) !important;
+  color: var(--leaflet-text) !important;
+  border-color: var(--leaflet-border) !important;
 }
 .leaflet-bar a:hover {
-  background-color: #27272a !important;
+  background-color: var(--leaflet-bg-hover) !important;
 }

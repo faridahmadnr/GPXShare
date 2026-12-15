@@ -1,5 +1,7 @@
 import React from "react";
-import { Plus, ShieldAlert, LogOut, Coffee } from "lucide-react";
+import { Plus, ShieldAlert, LogOut, Coffee, Sun, Moon } from "lucide-react";
+import type { ResolvedTheme } from "../utils/theme";
+import type { Language, TranslationCopy } from "../i18n/translations";
 
 interface NavbarProps {
   onOpenUpload: () => void;
@@ -8,6 +10,11 @@ interface NavbarProps {
   isAdmin?: boolean;
   onLogoutAdmin?: () => void;
   onOpenAdmin?: () => void;
+  theme: ResolvedTheme;
+  onToggleTheme: () => void;
+  language: Language;
+  onToggleLanguage: () => void;
+  t: TranslationCopy["navbar"];
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -17,46 +24,55 @@ export const Navbar: React.FC<NavbarProps> = ({
   isAdmin = false,
   onLogoutAdmin,
   onOpenAdmin,
+  theme,
+  onToggleTheme,
+  language,
+  onToggleLanguage,
+  t,
 }) => {
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#1f1f23] bg-[#050505]/90 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <header className="sticky top-0 z-40 w-full border-b border-[var(--border-primary)] bg-[var(--bg-header)] backdrop-blur-md">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
         {/* Brand identity */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <img
             src="/icon.jpg"
             alt="GPXSHARE Icon"
-            className="h-8 w-auto object-contain select-none"
+            style={{
+              filter: "var(--logo-filter)",
+              mixBlendMode: "var(--logo-blend)" as React.CSSProperties["mixBlendMode"],
+            }}
+            className="h-8 w-auto object-contain select-none shrink-0"
           />
-          <div className="flex items-center gap-2">
-            <span className="font-black text-white text-base tracking-wider uppercase">
-              GPX<span className="text-zinc-400">SHARE</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="font-black text-[var(--text-primary)] text-base tracking-wider uppercase">
+              GPX<span className="text-[var(--text-secondary)]">SHARE</span>
             </span>
-            <span className="text-[9px] font-mono tracking-widest text-zinc-400 uppercase px-1.5 py-0.5 bg-zinc-900 border border-zinc-800">
+            <span className="hidden sm:inline-block text-[9px] font-mono tracking-widest text-[var(--text-secondary)] uppercase px-1.5 py-0.5 bg-[var(--bg-surface-muted)] border border-[var(--border-strong)]">
               BY JOVAN
             </span>
           </div>
         </div>
 
-        {/* Right CTA */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        {/* Right CTA & Controls */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {isAdmin && (
-            <div className="flex items-center gap-2 px-2.5 py-1.5 bg-zinc-900 border border-zinc-700 text-white text-xs font-mono">
+            <div className="flex items-center gap-2 px-2.5 py-1.5 bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] text-[var(--text-primary)] text-xs font-mono">
               <button
                 type="button"
                 onClick={onOpenAdmin}
-                className="flex items-center gap-1.5 hover:text-zinc-300 transition-colors"
-                title="Buka Admin Control Panel"
+                className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
+                title={t.openAdminTitle}
               >
-                <ShieldAlert className="w-3.5 h-3.5 text-white" />
-                <span className="hidden sm:inline font-bold">ADMIN ACTIVE</span>
+                <ShieldAlert className="w-3.5 h-3.5 text-[var(--text-primary)]" />
+                <span className="hidden md:inline font-bold">{t.adminActive}</span>
               </button>
               {onLogoutAdmin && (
                 <button
                   type="button"
                   onClick={onLogoutAdmin}
-                  className="ml-1 text-zinc-400 hover:text-white transition-colors"
-                  title="Logout Admin"
+                  className="ml-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
+                  title={t.logoutAdminTitle}
                 >
                   <LogOut className="w-3 h-3" />
                 </button>
@@ -64,36 +80,62 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
           )}
 
+          {/* Language Toggle (EN / ID) */}
+          <button
+            type="button"
+            onClick={onToggleLanguage}
+            className="flex items-center justify-center px-2.5 py-2 bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] hover:border-[var(--border-hover)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] text-[11px] font-mono font-bold tracking-wider uppercase transition-all duration-200 active:scale-95"
+            title={t.switchLangTitle}
+            aria-label={t.switchLangTitle}
+          >
+            <span>{language.toUpperCase()}</span>
+          </button>
+
+          {/* Theme Toggle (Dark / White) */}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            className="flex items-center justify-center p-2 bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] hover:border-[var(--border-hover)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] transition-all duration-200 active:scale-95"
+            title={theme === "dark" ? t.switchToLight : t.switchToDark}
+            aria-label={theme === "dark" ? t.switchToLight : t.switchToDark}
+          >
+            {theme === "dark" ? (
+              <Sun className="w-3.5 h-3.5" />
+            ) : (
+              <Moon className="w-3.5 h-3.5" />
+            )}
+          </button>
+
           {/* QRIS / Support Button: Shown to all when enabled; if disabled, only admin sees preview badge */}
           {isSupportEnabled ? (
             <button
               type="button"
               onClick={onOpenSupport}
-              className="flex items-center gap-1.5 px-3 py-2 bg-[#101014] border border-[#27272a] hover:border-zinc-500 text-zinc-300 hover:text-white text-xs font-mono font-bold tracking-wider uppercase transition-all duration-200 active:scale-95 group"
-              title="Support Creator (Traktir Kopi / QRIS)"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 bg-[var(--bg-surface-muted)] border border-[var(--border-strong)] hover:border-[var(--border-hover)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] text-xs font-mono font-bold tracking-wider uppercase transition-all duration-200 active:scale-95 group"
+              title={t.supportTitle}
             >
-              <Coffee className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors" />
-              <span className="hidden xs:inline sm:inline">SUPPORT</span>
+              <Coffee className="w-3.5 h-3.5 text-[var(--text-secondary)] group-hover:text-[var(--text-primary)] transition-colors" />
+              <span className="hidden sm:inline">{t.support}</span>
             </button>
           ) : isAdmin ? (
             <button
               type="button"
               onClick={onOpenAdmin}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[#101014] border border-dashed border-zinc-700 text-zinc-500 hover:text-zinc-300 text-[11px] font-mono tracking-wider uppercase transition-all"
-              title="QRIS Support dimatikan untuk pengunjung. Klik untuk buka pengaturan Admin."
+              className="flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--bg-surface-muted)] border border-dashed border-[var(--border-strong)] text-[var(--text-muted)] hover:text-[var(--text-primary)] text-[11px] font-mono tracking-wider uppercase transition-all"
+              title={t.supportOffTitle}
             >
-              <Coffee className="w-3 h-3 text-zinc-600" />
-              <span className="hidden sm:inline">SUPPORT: OFF</span>
+              <Coffee className="w-3 h-3" />
+              <span className="hidden sm:inline">{t.supportOff}</span>
             </button>
           ) : null}
 
           <button
             type="button"
             onClick={onOpenUpload}
-            className="flex items-center gap-2 px-3 sm:px-4 py-2 bg-white text-black text-xs font-bold tracking-wider uppercase transition-all duration-200 hover:bg-zinc-200 active:scale-95"
+            className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] text-xs font-bold tracking-wider uppercase transition-all duration-200 hover:bg-[var(--btn-primary-hover)] active:scale-95"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-            <span>Upload GPX</span>
+            <span>{t.uploadGpx}</span>
           </button>
         </div>
       </div>

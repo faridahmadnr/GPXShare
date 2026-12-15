@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type { TranslationCopy } from '../i18n/translations';
 
 interface PaginationProps {
   currentPage: number;
@@ -7,6 +8,7 @@ interface PaginationProps {
   onPageChange: (page: number) => void;
   totalItems: number;
   itemsPerPage: number;
+  t: TranslationCopy['pagination'];
 }
 
 export const Pagination: React.FC<PaginationProps> = ({
@@ -15,6 +17,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   onPageChange,
   totalItems,
   itemsPerPage,
+  t,
 }) => {
   if (totalPages <= 1) return null;
 
@@ -52,7 +55,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   };
 
   return (
-    <div className="mt-12 flex flex-col items-center gap-4 pt-8 border-t border-[#1a1a1f]">
+    <div className="mt-12 flex flex-col items-center gap-4 pt-8 border-t border-[var(--border-subtle)]">
       {/* Navigation buttons */}
       <div className="flex items-center gap-2">
         {/* Prev button */}
@@ -61,12 +64,12 @@ export const Pagination: React.FC<PaginationProps> = ({
           disabled={currentPage === 1}
           className={`flex items-center gap-1 px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-colors ${
             currentPage === 1
-              ? 'border-zinc-800 text-zinc-600 cursor-not-allowed bg-[#08080a]'
-              : 'border-zinc-700 text-zinc-300 hover:text-white hover:border-white bg-[#0e0e12]'
+              ? 'border-[var(--border-primary)] text-[var(--text-subtle)] cursor-not-allowed bg-[var(--bg-surface-alt)]'
+              : 'border-[var(--border-strong)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:border-[var(--text-primary)] bg-[var(--bg-surface)]'
           }`}
         >
           <ChevronLeft className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">PREV</span>
+          <span className="hidden sm:inline">{t.prev}</span>
         </button>
 
         {/* Number buttons */}
@@ -74,7 +77,7 @@ export const Pagination: React.FC<PaginationProps> = ({
           {getPageNumbers().map((p, idx) => {
             if (p === '...') {
               return (
-                <span key={`ellipsis-${idx}`} className="px-2 text-xs font-mono text-zinc-600">
+                <span key={`ellipsis-${idx}`} className="px-2 text-xs font-mono text-[var(--text-subtle)]">
                   ...
                 </span>
               );
@@ -89,8 +92,8 @@ export const Pagination: React.FC<PaginationProps> = ({
                 onClick={() => handlePageSelect(pageNum)}
                 className={`w-9 h-9 text-xs font-mono font-bold flex items-center justify-center border transition-all ${
                   isActive
-                    ? 'bg-white text-black border-white'
-                    : 'bg-[#0e0e12] text-zinc-400 border-zinc-800 hover:text-white hover:border-zinc-600'
+                    ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border-[var(--btn-primary-bg)]'
+                    : 'bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-strong)] hover:text-[var(--text-primary)] hover:border-[var(--border-hover)]'
                 }`}
               >
                 {pageNum}
@@ -105,18 +108,18 @@ export const Pagination: React.FC<PaginationProps> = ({
           disabled={currentPage === totalPages}
           className={`flex items-center gap-1 px-3 py-2 text-xs font-mono uppercase tracking-wider border transition-colors ${
             currentPage === totalPages
-              ? 'border-zinc-800 text-zinc-600 cursor-not-allowed bg-[#08080a]'
-              : 'border-zinc-700 text-zinc-300 hover:text-white hover:border-white bg-[#0e0e12]'
+              ? 'border-[var(--border-primary)] text-[var(--text-subtle)] cursor-not-allowed bg-[var(--bg-surface-alt)]'
+              : 'border-[var(--border-strong)] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:border-[var(--text-primary)] bg-[var(--bg-surface)]'
           }`}
         >
-          <span className="hidden sm:inline">NEXT</span>
+          <span className="hidden sm:inline">{t.next}</span>
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
       </div>
 
       {/* Showing count indicator */}
-      <div className="text-[11px] font-mono text-zinc-500 uppercase tracking-widest">
-        SHOWING {startItem} – {endItem} OF {totalItems} TRACKS
+      <div className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-widest">
+        {t.showing(startItem, endItem, totalItems)}
       </div>
     </div>
   );

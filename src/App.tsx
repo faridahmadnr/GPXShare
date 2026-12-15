@@ -24,6 +24,8 @@ import { SupportModal } from './components/SupportModal';
 import { AdminModal } from './components/AdminModal';
 import { Pagination } from './components/Pagination';
 import { Footer } from './components/Footer';
+import { useTheme } from './utils/theme';
+import { useLanguage } from './i18n/translations';
 
 const STORAGE_ROUTES_KEY = 'tracks_routes_v3';
 const STORAGE_LIKES_KEY = 'tracks_likes_v3';
@@ -31,6 +33,9 @@ const STORAGE_DOWNLOADS_KEY = 'tracks_downloads_v3';
 const STORAGE_QRIS_ENABLED_KEY = 'tracks_qris_enabled_v3';
 
 export function App() {
+  const { theme, toggleTheme } = useTheme();
+  const { language, toggleLanguage, t } = useLanguage();
+
   const [routes, setRoutes] = useState<Route[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_ROUTES_KEY);
@@ -308,7 +313,7 @@ export function App() {
     const targetRoute = routes.find((r) => r.id === routeId);
     if (!targetRoute) return;
 
-    if (window.confirm(`[ADMIN] Are you sure you want to delete "${targetRoute.title}"?`)) {
+    if (window.confirm(t.app.deleteConfirm(targetRoute.title))) {
       deleteRouteInSupabase(routeId);
       setRoutes((prev) => prev.filter((r) => r.id !== routeId));
       if (activeModalRoute?.id === routeId) {
@@ -345,7 +350,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-[#f4f4f5] flex flex-col selection:bg-white selection:text-black">
+    <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] flex flex-col selection:bg-[var(--btn-primary-bg)] selection:text-[var(--btn-primary-text)]">
       <Navbar
         onOpenUpload={() => setIsUploadOpen(true)}
         onOpenSupport={() => setIsSupportOpen(true)}
@@ -353,9 +358,14 @@ export function App() {
         isAdmin={isAdmin}
         onLogoutAdmin={handleLogoutAdmin}
         onOpenAdmin={() => setIsAdminModalOpen(true)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        language={language}
+        onToggleLanguage={toggleLanguage}
+        t={t.navbar}
       />
 
-      <Hero />
+      <Hero t={t.hero} />
 
       <FilterBar
         searchQuery={searchQuery}
@@ -365,6 +375,7 @@ export function App() {
         selectedSort={selectedSort}
         onSortChange={setSelectedSort}
         resultCount={filteredRoutes.length}
+        t={t.filterBar}
       />
 
       {/* Main Routes Section with anchor for smooth scrolling */}
@@ -381,6 +392,8 @@ export function App() {
                   isLiked={likedRouteIds.includes(route.id)}
                   isAdmin={isAdmin}
                   onDelete={handleDeleteRoute}
+                  t={t.routeCard}
+                  gpsTrackLabel={t.routeVector.gpsTrack}
                 />
               ))}
             </div>
@@ -392,22 +405,22 @@ export function App() {
               onPageChange={setCurrentPage}
               totalItems={filteredRoutes.length}
               itemsPerPage={itemsPerPage}
+              t={t.pagination}
             />
           </>
         ) : (
-          <div className="py-20 text-center flex flex-col items-center justify-center border border-dashed border-[#222227] bg-[#0a0a0d] p-8">
-            <span className="text-xs font-mono uppercase tracking-widest text-zinc-500 mb-2">
-              NO MATCHING TRACKS FOUND
+          <div className="py-20 text-center flex flex-col items-center justify-center border border-dashed border-[var(--border-strong)] bg-[var(--bg-empty)] p-8">
+            <span className="text-xs font-mono uppercase tracking-widest text-[var(--text-muted)] mb-2">
+              {t.app.emptyTitle}
             </span>
-            <p className="text-sm text-zinc-400 max-w-sm">
-              We couldn't find any tracks in this region. Be the first athlete to upload
-              a route!
+            <p className="text-sm text-[var(--text-secondary)] max-w-sm">
+              {t.app.emptyDescription}
             </p>
             <button
               onClick={() => setIsUploadOpen(true)}
-              className="mt-5 px-5 py-2.5 bg-white text-black font-mono font-bold text-xs uppercase tracking-wider hover:bg-zinc-200 transition-colors"
+              className="mt-5 px-5 py-2.5 bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] font-mono font-bold text-xs uppercase tracking-wider hover:bg-[var(--btn-primary-hover)] transition-colors"
             >
-              + Upload This Route
+              {t.app.emptyUploadButton}
             </button>
           </div>
         )}
@@ -417,6 +430,7 @@ export function App() {
         isAdmin={isAdmin}
         onOpenAdmin={() => setIsAdminModalOpen(true)}
         onLogoutAdmin={handleLogoutAdmin}
+        t={t.footer}
       />
 
       <RouteDetailModal
@@ -428,6 +442,8 @@ export function App() {
         isAdmin={isAdmin}
         onDelete={handleModalDeleteRoute}
         onEdit={(r) => setEditingRoute(r)}
+        t={t.routeDetail}
+        deleteConfirm={t.app.deleteConfirm}
       />
 
       <EditRouteModal
@@ -435,17 +451,22 @@ export function App() {
         isOpen={Boolean(editingRoute)}
         onClose={() => setEditingRoute(null)}
         onSave={handleSaveEditRoute}
+        t={t.editModal}
+        defaultDescription={t.uploadModal.defaultDescription}
       />
 
       <UploadModal
         isOpen={isUploadOpen}
         onClose={() => setIsUploadOpen(false)}
         onUploadSuccess={handleUploadSuccess}
+        t={t.uploadModal}
+        gpsTrackLabel={t.routeVector.gpsTrack}
       />
 
       <SupportModal
         isOpen={isSupportOpen}
         onClose={() => setIsSupportOpen(false)}
+        t={t.supportModal}
       />
 
       <AdminModal
@@ -457,6 +478,7 @@ export function App() {
         isSupportEnabled={isSupportEnabled}
         onToggleSupport={handleToggleSupport}
         totalRoutes={routes.length}
+        t={t.adminModal}
       />
     </div>
   );
