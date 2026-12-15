@@ -5,6 +5,7 @@ import { parseGpxString, findDuplicateRoute } from '../utils/gpxParser';
 import { INDONESIA_PROVINCES } from '../data/indonesiaProvinces';
 import { RouteVectorPreview } from './RouteVectorPreview';
 import { SocialIcon } from './SocialIcon';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 import type { TranslationCopy } from '../i18n/translations';
 
 const MAX_GPX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -51,14 +52,16 @@ export const UploadModal: React.FC<UploadModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  if (!isOpen) return null;
-
   const handleClose = () => {
     if (isSubmitting) return;
     setIsConfirming(false);
     setError(null);
     onClose();
   };
+
+  useModalDismiss(isOpen, handleClose);
+
+  if (!isOpen) return null;
 
   const resetForm = () => {
     setFile(null);
@@ -205,7 +208,12 @@ export const UploadModal: React.FC<UploadModalProps> = ({
   };
 
   return (
-    <div className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-overlay)] backdrop-blur-md overflow-y-auto">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+      className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-overlay)] backdrop-blur-md overflow-y-auto"
+    >
       <div className="anim-modal-panel relative w-full max-w-xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl my-auto overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 border-b border-[var(--border-primary)] flex items-center justify-between bg-[var(--bg-surface-alt)]">

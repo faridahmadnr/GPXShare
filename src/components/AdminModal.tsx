@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Lock, X, AlertCircle, ShieldCheck, Coffee, Check, Power, Database } from 'lucide-react';
 import { signInAdminWithSupabase } from '../utils/supabaseClient';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 import type { TranslationCopy } from '../i18n/translations';
 
 interface AdminModalProps {
@@ -31,6 +32,8 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  useModalDismiss(isOpen, onClose);
+
   if (!isOpen) return null;
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -54,7 +57,12 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   };
 
   return (
-    <div className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md"
+    >
       <div className="anim-modal-panel w-full max-w-md bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl p-6 relative">
         <button
           onClick={onClose}

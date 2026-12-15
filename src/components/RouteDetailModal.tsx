@@ -16,6 +16,7 @@ import type { Route } from '../types/route';
 import { getSocialUrl } from '../types/route';
 import { generateGpxXml } from '../utils/gpxParser';
 import { SocialIcon } from './SocialIcon';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 import type { TranslationCopy } from '../i18n/translations';
 
 interface RouteDetailModalProps {
@@ -46,6 +47,8 @@ export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const [isCopied, setIsCopied] = useState(false);
+
+  useModalDismiss(Boolean(route), onClose);
 
   useEffect(() => {
     if (!route || !mapContainerRef.current) return;
@@ -150,7 +153,12 @@ export const RouteDetailModal: React.FC<RouteDetailModalProps> = ({
   };
 
   return (
-    <div className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-overlay)] backdrop-blur-md overflow-y-auto">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-overlay)] backdrop-blur-md overflow-y-auto"
+    >
       <div className="anim-modal-panel relative w-full max-w-4xl bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl my-auto overflow-hidden">
         {/* Header Bar */}
         <div className="px-6 py-4 border-b border-[var(--border-primary)] flex items-center justify-between bg-[var(--bg-surface-alt)]">

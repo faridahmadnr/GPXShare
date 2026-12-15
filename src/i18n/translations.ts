@@ -54,6 +54,8 @@ export const translations = {
       sortPopular: 'MOST DOWNLOADED',
       sortNewest: 'NEWEST ADDED',
       sortDistance: 'DISTANCE (KM)',
+      likedOnly: 'LIKED',
+      likedOnlyTitle: 'Show only routes I liked',
       tracks: 'TRACKS',
     },
     app: {
@@ -265,6 +267,8 @@ export const translations = {
       sortPopular: 'TERBANYAK DIUNDUH',
       sortNewest: 'TERBARU',
       sortDistance: 'JARAK (KM)',
+      likedOnly: 'DISUKAI',
+      likedOnlyTitle: 'Tampilkan hanya rute yang saya sukai',
       tracks: 'RUTE',
     },
     app: {

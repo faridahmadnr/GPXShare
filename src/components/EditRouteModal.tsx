@@ -3,6 +3,7 @@ import { X, Check, Edit3 } from 'lucide-react';
 import type { Route, SocialPlatform } from '../types/route';
 import { INDONESIA_PROVINCES } from '../data/indonesiaProvinces';
 import { SocialIcon } from './SocialIcon';
+import { useModalDismiss } from '../hooks/useModalDismiss';
 import type { TranslationCopy } from '../i18n/translations';
 
 interface EditRouteModalProps {
@@ -45,6 +46,8 @@ export const EditRouteModal: React.FC<EditRouteModalProps> = ({
     }
   }, [route]);
 
+  useModalDismiss(isOpen && Boolean(route), onClose);
+
   if (!isOpen || !route) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -71,7 +74,12 @@ export const EditRouteModal: React.FC<EditRouteModalProps> = ({
   };
 
   return (
-    <div className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-overlay)] backdrop-blur-md overflow-y-auto">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-[var(--bg-overlay)] backdrop-blur-md overflow-y-auto"
+    >
       <div className="anim-modal-panel relative w-full max-w-lg bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl my-auto overflow-hidden">
         {/* Header */}
         <div className="px-6 py-4 border-b border-[var(--border-primary)] flex items-center justify-between bg-[var(--bg-surface-alt)]">

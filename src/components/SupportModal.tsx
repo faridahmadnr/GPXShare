@@ -1,6 +1,7 @@
 import React from "react";
 import { Coffee, X, Heart, Sparkles } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import { useModalDismiss } from "../hooks/useModalDismiss";
 import type { TranslationCopy } from "../i18n/translations";
 
 // Official Decoded QRIS Payload for Jovan (Farid Ahmad Nur Rahman)
@@ -18,10 +19,17 @@ export const SupportModal: React.FC<SupportModalProps> = ({
   onClose,
   t,
 }) => {
+  useModalDismiss(isOpen, onClose);
+
   if (!isOpen) return null;
 
   return (
-    <div className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="anim-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4 bg-[var(--bg-overlay)] backdrop-blur-md"
+    >
       <div className="anim-modal-panel relative w-full max-w-sm bg-[var(--bg-surface)] border border-[var(--border-strong)] shadow-2xl overflow-hidden my-auto">
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-[var(--border-primary)] flex items-center justify-between bg-[var(--bg-surface-alt)]">

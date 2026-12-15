@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, MapPin, ArrowUpDown } from 'lucide-react';
+import { Search, MapPin, ArrowUpDown, Heart } from 'lucide-react';
 import type { SortOption } from '../types/route';
 import { INDONESIA_PROVINCES } from '../data/indonesiaProvinces';
 import type { TranslationCopy } from '../i18n/translations';
@@ -11,6 +11,9 @@ interface FilterBarProps {
   onProvinceChange: (province: string) => void;
   selectedSort: SortOption;
   onSortChange: (sort: SortOption) => void;
+  showLikedOnly: boolean;
+  onToggleLikedOnly: () => void;
+  likedCount: number;
   resultCount: number;
   t: TranslationCopy['filterBar'];
 }
@@ -22,6 +25,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   onProvinceChange,
   selectedSort,
   onSortChange,
+  showLikedOnly,
+  onToggleLikedOnly,
+  likedCount,
   resultCount,
   t,
 }) => {
@@ -84,6 +90,29 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               </option>
             </select>
           </div>
+
+          {/* Liked Filter Button */}
+          <button
+            type="button"
+            onClick={onToggleLikedOnly}
+            aria-pressed={showLikedOnly}
+            title={t.likedOnlyTitle}
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-2 border text-xs font-mono uppercase transition-colors flex-shrink-0 ${
+              showLikedOnly
+                ? 'bg-[var(--btn-primary-bg)] text-[var(--btn-primary-text)] border-[var(--btn-primary-bg)] font-bold'
+                : 'bg-[var(--bg-surface-muted)] text-[var(--text-tertiary)] border-[var(--border-strong)] hover:border-[var(--border-hover)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            <Heart
+              className={`w-3.5 h-3.5 ${
+                showLikedOnly
+                  ? 'fill-[var(--btn-primary-text)] text-[var(--btn-primary-text)]'
+                  : 'text-[var(--text-muted)]'
+              }`}
+            />
+            <span className="hidden sm:inline">{t.likedOnly}</span>
+            <span className="text-[11px]">({likedCount})</span>
+          </button>
 
           {/* Total Count */}
           <span className="text-[11px] font-mono text-[var(--text-muted)] uppercase tracking-wider whitespace-nowrap pl-2 border-l border-[var(--border-strong)]">

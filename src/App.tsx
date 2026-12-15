@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import type { Route, SortOption } from './types/route';
 import { initialRoutes } from './data/mockRoutes';
 import {
@@ -17,15 +17,26 @@ import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { FilterBar } from './components/FilterBar';
 import { RouteCard } from './components/RouteCard';
-import { RouteDetailModal } from './components/RouteDetailModal';
-import { UploadModal } from './components/UploadModal';
-import { EditRouteModal } from './components/EditRouteModal';
-import { SupportModal } from './components/SupportModal';
-import { AdminModal } from './components/AdminModal';
 import { Pagination } from './components/Pagination';
 import { Footer } from './components/Footer';
 import { useTheme } from './utils/theme';
 import { useLanguage } from './i18n/translations';
+
+const RouteDetailModal = lazy(() =>
+  import('./components/RouteDetailModal').then((m) => ({ default: m.RouteDetailModal }))
+);
+const UploadModal = lazy(() =>
+  import('./components/UploadModal').then((m) => ({ default: m.UploadModal }))
+);
+const EditRouteModal = lazy(() =>
+  import('./components/EditRouteModal').then((m) => ({ default: m.EditRouteModal }))
+);
+const SupportModal = lazy(() =>
+  import('./components/SupportModal').then((m) => ({ default: m.SupportModal }))
+);
+const AdminModal = lazy(() =>
+  import('./components/AdminModal').then((m) => ({ default: m.AdminModal }))
+);
 
 const STORAGE_ROUTES_KEY = 'tracks_routes_v3';
 const STORAGE_LIKES_KEY = 'tracks_likes_v3';
@@ -148,6 +159,7 @@ export function App() {
   const [selectedProvince, setSelectedProvince] = useState<string>('ALL');
   const [selectedSort, setSelectedSort] = useState<SortOption>('POPULAR');
   const [searchQuery, setSearchQuery] = useState('');
+  const [showLikedOnly, setShowLikedOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState<number>(1);
 
   const [activeModalRoute, setActiveModalRoute] = useState<Route | null>(() => {
@@ -192,7 +204,7 @@ export function App() {
   // Reset to page 1 whenever any filter, search, or mobile mode changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedProvince, searchQuery, selectedSort, isMobile]);
+  }, [selectedProvince, searchQuery, selectedSort, showLikedOnly, isMobile]);
 
   useEffect(() => {
     try {
@@ -229,6 +241,10 @@ export function App() {
   const filteredRoutes = useMemo(() => {
     let result = [...routes];
 
+    if (showLikedOnly) {
+      result = result.filter((r) => likedRouteIds.includes(r.id));
+    }
+
     if (selectedProvince !== 'ALL') {
       result = result.filter(
         (r) => r.province && r.province.toUpperCase() === selectedProvince.toUpperCase()
@@ -263,7 +279,7 @@ export function App() {
     });
 
     return result;
-  }, [routes, selectedProvince, selectedSort, searchQuery]);
+  }, [routes, selectedProvince, selectedSort, searchQuery, showLikedOnly, likedRouteIds]);
 
   // Pagination calculation
   const totalPages = Math.ceil(filteredRoutes.length / itemsPerPage) || 1;
@@ -403,6 +419,9 @@ export function App() {
         onProvinceChange={setSelectedProvince}
         selectedSort={selectedSort}
         onSortChange={setSelectedSort}
+        showLikedOnly={showLikedOnly}
+        onToggleLikedOnly={() => setShowLikedOnly((prev) => !prev)}
+        likedCount={likedRouteIds.length}
         resultCount={filteredRoutes.length}
         t={t.filterBar}
       />
@@ -463,54 +482,66 @@ export function App() {
         t={t.footer}
       />
 
-      <RouteDetailModal
-        route={activeModalRoute}
-        onClose={() => setActiveModalRoute(null)}
-        onDownload={handleDownload}
-        onLike={handleLike}
-        isLiked={activeModalRoute ? likedRouteIds.includes(activeModalRoute.id) : false}
-        isAdmin={isAdmin}
-        onDelete={handleModalDeleteRoute}
-        onEdit={(r) => setEditingRoute(r)}
-        t={t.routeDetail}
-        deleteConfirm={t.app.deleteConfirm}
-      />
+      <Suspense fallback={null}>
+        {activeModalRoute && (
+          <RouteDetailModal
+            route={activeModalRoute}
+            onClose={() => setActiveModalRoute(null)}
+            onDownload={handleDownload}
+            onLike={handleLike}
+            isLiked={likedRouteIds.includes(activeModalRoute.id)}
+            isAdmin={isAdmin}
+            onDelete={handleModalDeleteRoute}
+            onEdit={(r) => setEditingRoute(r)}
+            t={t.routeDetail}
+            deleteConfirm={t.app.deleteConfirm}
+          />
+        )}
 
-      <EditRouteModal
-        route={editingRoute}
-        isOpen={Boolean(editingRoute)}
-        onClose={() => setEditingRoute(null)}
-        onSave={handleSaveEditRoute}
-        t={t.editModal}
-        defaultDescription={t.uploadModal.defaultDescription}
-      />
+        {editingRoute && (
+          <EditRouteModal
+            route={editingRoute}
+            isOpen={Boolean(editingRoute)}
+            onClose={() => setEditingRoute(null)}
+            onSave={handleSaveEditRoute}
+            t={t.editModal}
+            defaultDescription={t.uploadModal.defaultDescription}
+          />
+        )}
 
-      <UploadModal
-        isOpen={isUploadOpen}
-        onClose={() => setIsUploadOpen(false)}
-        onUploadSuccess={handleUploadSuccess}
-        existingRoutes={routes}
-        t={t.uploadModal}
-        gpsTrackLabel={t.routeVector.gpsTrack}
-      />
+        {isUploadOpen && (
+          <UploadModal
+            isOpen={isUploadOpen}
+            onClose={() => setIsUploadOpen(false)}
+            onUploadSuccess={handleUploadSuccess}
+            existingRoutes={routes}
+            t={t.uploadModal}
+            gpsTrackLabel={t.routeVector.gpsTrack}
+          />
+        )}
 
-      <SupportModal
-        isOpen={isSupportOpen}
-        onClose={() => setIsSupportOpen(false)}
-        t={t.supportModal}
-      />
+        {isSupportOpen && (
+          <SupportModal
+            isOpen={isSupportOpen}
+            onClose={() => setIsSupportOpen(false)}
+            t={t.supportModal}
+          />
+        )}
 
-      <AdminModal
-        isOpen={isAdminModalOpen}
-        onClose={() => setIsAdminModalOpen(false)}
-        isAdmin={isAdmin}
-        onLoginSuccess={() => setIsAdmin(true)}
-        onLogoutAdmin={handleLogoutAdmin}
-        isSupportEnabled={isSupportEnabled}
-        onToggleSupport={handleToggleSupport}
-        totalRoutes={routes.length}
-        t={t.adminModal}
-      />
+        {isAdminModalOpen && (
+          <AdminModal
+            isOpen={isAdminModalOpen}
+            onClose={() => setIsAdminModalOpen(false)}
+            isAdmin={isAdmin}
+            onLoginSuccess={() => setIsAdmin(true)}
+            onLogoutAdmin={handleLogoutAdmin}
+            isSupportEnabled={isSupportEnabled}
+            onToggleSupport={handleToggleSupport}
+            totalRoutes={routes.length}
+            t={t.adminModal}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }
